@@ -21,6 +21,7 @@ const WorkshopPage = lazy(() => import('./pages/Workshop').then((m) => ({ defaul
 const ProjectsPage = lazy(() => import('./pages/Projects').then((m) => ({ default: m.ProjectsPage })));
 const NotesPage = lazy(() => import('./pages/Notes').then((m) => ({ default: m.NotesPage })));
 const ReferencePage = lazy(() => import('./pages/Reference').then((m) => ({ default: m.ReferencePage })));
+const ProfilePage = lazy(() => import('./pages/Profile').then((m) => ({ default: m.ProfilePage })));
 const SettingsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SettingsPage })));
 
 const NAV: { path: string; label: string; short?: string; ico: string; tab: boolean }[] = [
@@ -29,6 +30,7 @@ const NAV: { path: string; label: string; short?: string; ico: string; tab: bool
   { path: '/kod', label: 'Kodverkstad', short: 'Kod', ico: '{}', tab: true },
   { path: '/referens', label: 'Referens', ico: '?', tab: true },
   { path: '/mer', label: 'Mer', ico: '…', tab: true },
+  { path: '/profil', label: 'Kunskapsprofil', ico: '◎', tab: false },
   { path: '/projekt', label: 'Projekt', ico: '⚑', tab: false },
   { path: '/anteckningar', label: 'Mina anteckningar', ico: '✎', tab: false },
   { path: '/installningar', label: 'Inställningar', ico: '⚙', tab: false },
@@ -119,6 +121,9 @@ export function App() {
       break;
     case 'referens':
       page = <ReferencePage />;
+      break;
+    case 'profil':
+      page = <ProfilePage sub={parts[1]} />;
       break;
     case 'installningar':
       page = <SettingsPage />;

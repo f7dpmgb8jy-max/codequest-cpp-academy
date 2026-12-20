@@ -71,6 +71,9 @@ export function HomePage() {
         <a className="btn" href={href('/repetition')}>
           ↻ Snabb repetition (5 frågor)
         </a>
+        <a className="btn ghost" href={href('/profil')}>
+          ◎ Kunskapsprofil
+        </a>
         {s.lastLocation && (
           <a className="btn ghost" href={href(s.lastLocation.path)}>
             Där du var ({s.lastLocation.title})
