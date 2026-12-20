@@ -1,4 +1,4 @@
-// Kursen: hela innehållet som en väg i 10 delar. Stegen härleds från modulerna
+// Kursen: hela innehållet som en väg i delar. Stegen härleds från modulerna
 // (lektioner, övningar), uppdragen och projekten så att inget behöver skrivas två gånger.
 // Ordning per modul: lär dig → några lätta frågor → (nästa lektion …) → skriv kod →
 // svårare övningar → repetition. Varje del slutar med stort prov (om något) och delprov.
@@ -48,6 +48,9 @@ const PLAN: Omit<CoursePart, 'steps'>[] = [
   { id: 'd8', number: 8, title: 'Val och listor', summary: 'switch, arrays och vector.', modules: ['m15', 'm16', 'm17'], projects: [] },
   { id: 'd9', number: 9, title: 'Text och strukturer', summary: 'string och struct.', modules: ['m18', 'm19'], projects: ['p-inventory'] },
   { id: 'd10', number: 10, title: 'Felsök och bygg', summary: 'Hitta fel, granska kod och bygg större program.', modules: ['m20', 'm21'], projects: ['p-combat', 'p-dungeon'] },
+  { id: 'd11', number: 11, title: 'Klasser och objekt', summary: 'Egna typer med både data och funktioner.', modules: ['m22'], projects: [] },
+  { id: 'd12', number: 12, title: 'Konstruktorer och inkapsling', summary: 'private, getters, setters och konstruktorer.', modules: ['m23'], projects: [] },
+  { id: 'd13', number: 13, title: 'Arv och polymorfism', summary: 'Basklasser, virtual och override – så som Unreal är byggt.', modules: ['m24'], projects: [] },
 ];
 
 const PROJECT_TITLE: Record<string, string> = {

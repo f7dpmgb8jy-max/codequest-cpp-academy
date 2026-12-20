@@ -3,6 +3,7 @@
 // ger appen tips. Alla lösningar verifieras mot g++ i tests/cpp.
 import type { CodeRequirement, TestCase } from './types';
 import { cpp, REQ } from './helpers';
+import { OOP } from './modules/level3';
 
 export interface Mission {
   id: string;
@@ -40,6 +41,9 @@ export const CHAPTERS: Chapter[] = [
   { number: 8, title: 'Funktioner', summary: 'Dela upp koden i delar.' },
   { number: 9, title: 'Listor och text', summary: 'vector och string.' },
   { number: 10, title: 'Små system', summary: 'struct och allt tillsammans.' },
+  { number: 11, title: 'Klasser', summary: 'Egna typer med data och funktioner.' },
+  { number: 12, title: 'Inkapsling', summary: 'private, konstruktorer och regler.' },
+  { number: 13, title: 'Arv', summary: 'Basklasser, virtual och override.' },
 ];
 
 const START = (extra = '', includes = '') => cpp`
@@ -1529,6 +1533,556 @@ export const MISSIONS: Mission[] = [
               }
           }
           cout << "Alla fiender besegrade!" << endl;
+          return 0;
+      }`,
+  },
+  // ---------------- Kapitel 11: Klasser ----------------
+  {
+    id: 'q46',
+    chapter: 11,
+    title: 'Din första klass',
+    module: 'm22',
+    brief: 'Skriv en klass `Lamp` med ett publikt `bool on = false` och en medlemsfunktion `void toggle()` som slår om lampan.\n\nLäs ett tal N och anropa `toggle()` N gånger. Skriv sedan `Tänd` eller `Släckt`.',
+    starter: START(),
+    stdinHint: 't.ex. 3',
+    tests: [
+      { stdin: '3', expected: 'Tänd' },
+      { stdin: '2', expected: 'Släckt' },
+      { stdin: '0', expected: 'Släckt' },
+    ],
+    requires: [OOP.class, REQ.call('toggle'), REQ.for],
+    hints: ['class Lamp { public: bool on = false; void toggle() { ... } };', 'toggle: on = !on;', 'Skapa en Lamp i main och anropa lamp.toggle() i en for-loop.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      class Lamp {
+      public:
+          bool on = false;
+          void toggle() {
+              on = !on;
+          }
+      };
+
+      int main() {
+          int n;
+          cin >> n;
+          Lamp lamp;
+          for (int i = 0; i < n; i++) {
+              lamp.toggle();
+          }
+          if (lamp.on) {
+              cout << "Tänd" << endl;
+          } else {
+              cout << "Släckt" << endl;
+          }
+          return 0;
+      }`,
+    tips: [{ match: '^(?![\\s\\S]*\\};)[\\s\\S]*class', text: 'Glöm inte semikolonet efter klassens avslutande }: `};`' }],
+  },
+  {
+    id: 'q47',
+    chapter: 11,
+    title: 'Fiender i en lista',
+    module: 'm22',
+    brief: 'Skriv en klass `Enemy` med `string name`, `int health` och en const-funktion `bool isAlive() const`.\n\nLäs N fiender (namn och HP) till en `vector<Enemy>`. Skriv namnet på alla som lever, en per rad, och till sist `Levande: X`.',
+    starter: START('', VEC),
+    stdinHint: 't.ex. 3 Orc 10 Varg 0 Troll 5',
+    tests: [
+      { stdin: '3 Orc 10 Varg 0 Troll 5', expected: 'Orc\nTroll\nLevande: 2' },
+      { stdin: '1 Slem 0', expected: 'Levande: 0' },
+    ],
+    requires: [OOP.class, OOP.constMethod, REQ.vector, REQ.pushBack],
+    hints: ['Klassen: två publika medlemmar och isAlive() const som returnerar health > 0.', 'Läs varje fiende till ett Enemy-objekt och push_back:a det.', 'Loopa med for (const Enemy& e : enemies) och räkna.'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      class Enemy {
+      public:
+          string name;
+          int health;
+          bool isAlive() const {
+              return health > 0;
+          }
+      };
+
+      int main() {
+          int n;
+          cin >> n;
+          vector<Enemy> enemies;
+          for (int i = 0; i < n; i++) {
+              Enemy e;
+              cin >> e.name >> e.health;
+              enemies.push_back(e);
+          }
+          int alive = 0;
+          for (const Enemy& e : enemies) {
+              if (e.isAlive()) {
+                  cout << e.name << endl;
+                  alive++;
+              }
+          }
+          cout << "Levande: " << alive << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q48',
+    chapter: 11,
+    title: 'Giftmolnet',
+    module: 'm22',
+    brief: 'Samma `Enemy` som förra uppdraget, men nu med en medlemsfunktion `void takeDamage(int amount)`.\n\nLäs N fiender och sedan giftets skada D. Ge **varje** fiende D skada i en loop som ändrar objekten i listan. Skriv sedan `NAMN: HP` för varje fiende (HP kan bli negativt).',
+    starter: START('', VEC),
+    stdinHint: 't.ex. 2 Orc 20 Varg 6 8',
+    tests: [
+      { stdin: '2 Orc 20 Varg 6 8', expected: 'Orc: 12\nVarg: -2' },
+      { stdin: '1 Troll 50 0', expected: 'Troll: 50' },
+    ],
+    requires: [OOP.class, REQ.call('takeDamage'), { pattern: 'for\\s*\\(\\s*Enemy\\s*&', label: 'Ändrar objekten via en referens i loopen' }],
+    hints: ['takeDamage: health -= amount;', 'Loopen som ger skada måste vara for (Enemy& e : enemies).', 'Utan & ändrar du bara kopior.'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      class Enemy {
+      public:
+          string name;
+          int health;
+          void takeDamage(int amount) {
+              health -= amount;
+          }
+      };
+
+      int main() {
+          int n;
+          cin >> n;
+          vector<Enemy> enemies;
+          for (int i = 0; i < n; i++) {
+              Enemy e;
+              cin >> e.name >> e.health;
+              enemies.push_back(e);
+          }
+          int d;
+          cin >> d;
+          for (Enemy& e : enemies) {
+              e.takeDamage(d);
+          }
+          for (const Enemy& e : enemies) {
+              cout << e.name << ": " << e.health << endl;
+          }
+          return 0;
+      }`,
+    tips: [{ match: 'for\\s*\\(\\s*Enemy\\s+\\w+\\s*:', text: 'for (Enemy e : enemies) ger en kopia av varje fiende. Använd Enemy& för att ändra objekten i listan.' }],
+  },
+  // ---------------- Kapitel 12: Konstruktorer och inkapsling ----------------
+  {
+    id: 'q49',
+    chapter: 12,
+    title: 'Hjälten skapas',
+    module: 'm23',
+    brief: 'Skriv en klass `Hero` med **private** `name` och `level`. Konstruktorn `Hero(string n, int lvl)` ska använda en initieringslista. Lägg till `void print() const` som skriver `NAMN (nivå L)`.\n\nLäs namn och nivå och skapa hjälten med konstruktorn. Anropa print.',
+    starter: START('', STR),
+    stdinHint: 't.ex. Arin 3',
+    tests: [
+      { stdin: 'Arin 3', expected: 'Arin (nivå 3)' },
+      { stdin: 'Mira 12', expected: 'Mira (nivå 12)' },
+    ],
+    requires: [OOP.class, OOP.private, OOP.initList, OOP.constMethod],
+    hints: ['private: string name; int level;', 'Hero(string n, int lvl) : name(n), level(lvl) {}', 'I main: läs n och lvl, skapa Hero h(n, lvl); och anropa h.print();'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      class Hero {
+      private:
+          string name;
+          int level;
+
+      public:
+          Hero(string n, int lvl) : name(n), level(lvl) {}
+          void print() const {
+              cout << name << " (nivå " << level << ")" << endl;
+          }
+      };
+
+      int main() {
+          string n;
+          int lvl;
+          cin >> n >> lvl;
+          Hero h(n, lvl);
+          h.print();
+          return 0;
+      }`,
+  },
+  {
+    id: 'q50',
+    chapter: 12,
+    title: 'HP som håller sig inom gränserna',
+    module: 'm23',
+    brief: 'Skriv en klass `Health` med private `hp` och `max`. Konstruktorn tar max och startar på max. `void change(int amount)` ändrar hp men håller det mellan 0 och max. `int get() const` returnerar hp.\n\nLäs max och sedan N ändringar (positiva = läkning, negativa = skada). Skriv hp efter varje ändring, en per rad.',
+    starter: START(),
+    stdinHint: 't.ex. 50 3 -20 40 -90',
+    tests: [
+      { stdin: '50 3 -20 40 -90', expected: '30\n50\n0' },
+      { stdin: '10 2 5 -3', expected: '10\n7' },
+    ],
+    requires: [OOP.class, OOP.private, OOP.ctor, OOP.constMethod],
+    hints: ['Konstruktorn: Health(int m) : hp(m), max(m) {}', 'change: lägg till amount, och rätta sedan om hp > max eller hp < 0.', 'I main: en for-loop som läser N tal, anropar change och skriver get().'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      class Health {
+      private:
+          int hp;
+          int max;
+
+      public:
+          Health(int m) : hp(m), max(m) {}
+          void change(int amount) {
+              hp += amount;
+              if (hp > max) {
+                  hp = max;
+              }
+              if (hp < 0) {
+                  hp = 0;
+              }
+          }
+          int get() const {
+              return hp;
+          }
+      };
+
+      int main() {
+          int m, n;
+          cin >> m >> n;
+          Health h(m);
+          for (int i = 0; i < n; i++) {
+              int a;
+              cin >> a;
+              h.change(a);
+              cout << h.get() << endl;
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q51',
+    chapter: 12,
+    title: 'Låst skattkista',
+    module: 'm23',
+    brief: 'Skriv en klass `Chest` med private `gold` och `code`. Konstruktorn tar båda. `bool open(int guess)` returnerar true om koden stämmer. `int take(int guess)` returnerar allt guld och tömmer kistan om koden stämmer, annars 0.\n\nLäs guld och kod och skapa kistan. Läs sedan gissningar tills en stämmer: skriv `Fel kod` för varje fel. Skriv till sist `Du fick G guld`.',
+    starter: START(),
+    stdinHint: 't.ex. 120 42 7 13 42',
+    tests: [
+      { stdin: '120 42 7 13 42', expected: 'Fel kod\nFel kod\nDu fick 120 guld' },
+      { stdin: '5 1 1', expected: 'Du fick 5 guld' },
+    ],
+    requires: [OOP.class, OOP.private, OOP.ctor, REQ.while],
+    hints: ['private: int gold; int code;', 'open returnerar guess == code. take anropar open och tömmer gold.', 'while-loop: läs en gissning, och skriv Fel kod tills open returnerar true.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      class Chest {
+      private:
+          int gold;
+          int code;
+
+      public:
+          Chest(int g, int c) : gold(g), code(c) {}
+          bool open(int guess) const {
+              return guess == code;
+          }
+          int take(int guess) {
+              if (!open(guess)) {
+                  return 0;
+              }
+              int g = gold;
+              gold = 0;
+              return g;
+          }
+      };
+
+      int main() {
+          int g, c;
+          cin >> g >> c;
+          Chest chest(g, c);
+          int guess;
+          cin >> guess;
+          while (!chest.open(guess)) {
+              cout << "Fel kod" << endl;
+              cin >> guess;
+          }
+          cout << "Du fick " << chest.take(guess) << " guld" << endl;
+          return 0;
+      }`,
+  },
+  // ---------------- Kapitel 13: Arv och polymorfism ----------------
+  {
+    id: 'q52',
+    chapter: 13,
+    title: 'Hjälten ärver',
+    module: 'm24',
+    brief: 'Skriv en basklass `Character` med protected `name` och `health`, en konstruktor och `void print() const` som skriver `NAMN: HP`.\n\nSkriv `Hero : public Character` med en extra private `potions = 2` och `void drink()` som ger +30 HP om det finns drycker kvar (och minskar antalet).\n\nLäs namn, HP och hur många gånger hjälten försöker dricka. Anropa drink så många gånger och sedan print.',
+    starter: START('', STR),
+    stdinHint: 't.ex. Arin 40 3',
+    tests: [
+      { stdin: 'Arin 40 3', expected: 'Arin: 100' },
+      { stdin: 'Mira 10 1', expected: 'Mira: 40' },
+      { stdin: 'Bo 5 0', expected: 'Bo: 5' },
+    ],
+    requires: [OOP.inherit, { pattern: '\\bprotected\\s*:', label: 'Har protected-medlemmar' }, { pattern: ':\\s*Character\\s*\\(', label: 'Anropar basklassens konstruktor' }],
+    hints: ['Character(string n, int hp) : name(n), health(hp) {}', 'Hero(string n, int hp) : Character(n, hp) {}', 'drink: if (potions > 0) { health += 30; potions--; }'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      class Character {
+      protected:
+          string name;
+          int health;
+
+      public:
+          Character(string n, int hp) : name(n), health(hp) {}
+          void print() const {
+              cout << name << ": " << health << endl;
+          }
+      };
+
+      class Hero : public Character {
+      private:
+          int potions = 2;
+
+      public:
+          Hero(string n, int hp) : Character(n, hp) {}
+          void drink() {
+              if (potions > 0) {
+                  health += 30;
+                  potions--;
+              }
+          }
+      };
+
+      int main() {
+          string n;
+          int hp, times;
+          cin >> n >> hp >> times;
+          Hero h(n, hp);
+          for (int i = 0; i < times; i++) {
+              h.drink();
+          }
+          h.print();
+          return 0;
+      }`,
+  },
+  {
+    id: 'q53',
+    chapter: 13,
+    title: 'Monstrens attacker',
+    module: 'm24',
+    brief: 'Skriv en basklass `Monster` med `virtual int attack() const` som returnerar 3. Skriv `Goblin` (attack 5) och `Dragon` (attack 25) som använder override.\n\nSkriv `int hit(const Monster& m, int hp)` som returnerar hp minus monstrets attack.\n\nSpelaren har 100 HP. Läs tecken tills `x`: `g` = goblin, `d` = drake, annat = vanligt monster. Låt varje monster slå med hit. Skriv till sist `HP: H`.',
+    starter: START(),
+    stdinHint: 't.ex. g d m x',
+    tests: [
+      { stdin: 'g d m x', expected: 'HP: 67' },
+      { stdin: 'x', expected: 'HP: 100' },
+      { stdin: 'd d d d x', expected: 'HP: 0' },
+    ],
+    requires: [OOP.inherit, OOP.virtual, OOP.override, REQ.func('hit')],
+    hints: ['class Monster { public: virtual int attack() const { return 3; } };', 'class Goblin : public Monster { public: int attack() const override { return 5; } };', 'hit: return hp - m.attack();'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      class Monster {
+      public:
+          virtual ~Monster() = default;
+          virtual int attack() const {
+              return 3;
+          }
+      };
+
+      class Goblin : public Monster {
+      public:
+          int attack() const override {
+              return 5;
+          }
+      };
+
+      class Dragon : public Monster {
+      public:
+          int attack() const override {
+              return 25;
+          }
+      };
+
+      int hit(const Monster& m, int hp) {
+          return hp - m.attack();
+      }
+
+      int main() {
+          int hp = 100;
+          char c;
+          cin >> c;
+          while (c != 'x') {
+              if (c == 'g') {
+                  hp = hit(Goblin(), hp);
+              } else if (c == 'd') {
+                  hp = hit(Dragon(), hp);
+              } else {
+                  hp = hit(Monster(), hp);
+              }
+              cin >> c;
+          }
+          cout << "HP: " << hp << endl;
+          return 0;
+      }`,
+    tips: [{ match: '^(?![\\s\\S]*virtual)[\\s\\S]*override', text: 'override kräver att basklassens funktion är virtual.' }],
+  },
+  {
+    id: 'q54',
+    chapter: 13,
+    title: 'Beskriv enheterna',
+    module: 'm24',
+    brief: 'Skriv en basklass `Unit` med protected `name`, en konstruktor och `virtual void describe() const` som skriver `Enhet: NAMN`.\n\nSkriv `Knight : public Unit` vars describe först anropar `Unit::describe()` och sedan skriver `Har svärd`.\n\nLäs ett namn och en typ (`k` = riddare, annat = enhet). Skapa rätt objekt och anropa describe.',
+    starter: START('', STR),
+    stdinHint: 't.ex. Sven k',
+    tests: [
+      { stdin: 'Sven k', expected: 'Enhet: Sven\nHar svärd' },
+      { stdin: 'Bo u', expected: 'Enhet: Bo' },
+    ],
+    requires: [OOP.inherit, OOP.virtual, OOP.override, { pattern: 'Unit\\s*::\\s*describe\\s*\\(', label: 'Anropar basklassens describe' }],
+    hints: ['Knight(string n) : Unit(n) {}', 'I Knight: void describe() const override { Unit::describe(); cout << "Har svärd" << endl; }', 'I main: if (type == \'k\') { Knight k(name); k.describe(); } else { ... }'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      class Unit {
+      protected:
+          string name;
+
+      public:
+          Unit(string n) : name(n) {}
+          virtual ~Unit() = default;
+          virtual void describe() const {
+              cout << "Enhet: " << name << endl;
+          }
+      };
+
+      class Knight : public Unit {
+      public:
+          Knight(string n) : Unit(n) {}
+          void describe() const override {
+              Unit::describe();
+              cout << "Har svärd" << endl;
+          }
+      };
+
+      int main() {
+          string name;
+          char type;
+          cin >> name >> type;
+          if (type == 'k') {
+              Knight k(name);
+              k.describe();
+          } else {
+              Unit u(name);
+              u.describe();
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q55',
+    chapter: 13,
+    title: 'Bossstriden',
+    module: 'm24',
+    brief: 'Skriv en basklass `Fighter` med protected `name` och `hp`, en konstruktor, `bool alive() const`, `void takeHit(int d)` och `virtual int strike(int round) const` som returnerar 6.\n\nSkriv `Boss : public Fighter` vars strike gör ett tungt slag på 15 när rundan är delbar med 4, och annars 4.\n\nHjälten (`Hjälte`, 60 HP, Fighter) och bossen (namn och HP läses in) turas om, hjälten först, med runda 1, 2, 3 … Varje gång någon slår ökar rundan. Den som når 0 HP förlorar. Skriv `VINNARE vinner` och antal rundor: `Rundor: R`.',
+    starter: START('', STR),
+    stdinHint: 't.ex. Lich 30',
+    tests: [
+      { stdin: 'Lich 30', expected: 'Hjälte vinner\nRundor: 9' },
+      { stdin: 'Titan 200', expected: 'Titan vinner\nRundor: 14' },
+      { stdin: 'Imp 6', expected: 'Hjälte vinner\nRundor: 1' },
+    ],
+    requires: [OOP.inherit, OOP.virtual, OOP.override, OOP.constMethod],
+    hints: [
+      'Börja med Fighter: konstruktor, alive, takeHit och en virtuell strike.',
+      'Boss(string n, int hp) : Fighter(n, hp) {} och strike med override som kollar round % 4 == 0.',
+      'En while-loop: hjälten slår bossen med hero.strike(round), round++, sedan bossen om den lever.',
+    ],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      class Fighter {
+      protected:
+          string name;
+          int hp;
+
+      public:
+          Fighter(string n, int h) : name(n), hp(h) {}
+          virtual ~Fighter() = default;
+          bool alive() const {
+              return hp > 0;
+          }
+          void takeHit(int d) {
+              hp -= d;
+          }
+          string getName() const {
+              return name;
+          }
+          virtual int strike(int round) const {
+              return 6;
+          }
+      };
+
+      class Boss : public Fighter {
+      public:
+          Boss(string n, int h) : Fighter(n, h) {}
+          int strike(int round) const override {
+              if (round % 4 == 0) {
+                  return 15;
+              }
+              return 4;
+          }
+      };
+
+      int main() {
+          string n;
+          int h;
+          cin >> n >> h;
+          Fighter hero("Hjälte", 60);
+          Boss boss(n, h);
+          int round = 1;
+          while (hero.alive() && boss.alive()) {
+              boss.takeHit(hero.strike(round));
+              if (!boss.alive()) {
+                  break;
+              }
+              round++;
+              hero.takeHit(boss.strike(round));
+              if (!hero.alive()) {
+                  break;
+              }
+              round++;
+          }
+          if (hero.alive()) {
+              cout << hero.getName() << " vinner" << endl;
+          } else {
+              cout << boss.getName() << " vinner" << endl;
+          }
+          cout << "Rundor: " << round << endl;
           return 0;
       }`,
   },

@@ -6,6 +6,7 @@ import { m08, m09 } from './modules/level1c';
 import { m10, m11, m12 } from './modules/level1d';
 import { m13, m14, m15, m16 } from './modules/level2a';
 import { m17, m18, m19, m20, m21 } from './modules/level2b';
+import { m22, m23, m24 } from './modules/level3';
 
 export const LEVELS: Level[] = [
   { number: 1, title: 'C++ Fundamentals', subtitle: 'Nivå 1', available: true, description: 'Programmets grunder: variabler, villkor, loopar och hur delarna samverkar.' },
@@ -18,6 +19,7 @@ export const LEVELS: Level[] = [
 
 export const MODULES: Module[] = [m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, m11, m12,
   m13, m14, m15, m16, m17, m18, m19, m20, m21,
+  m22, m23, m24,
 ];
 
 export const TOPIC_LABEL: Record<Topic, string> = {
