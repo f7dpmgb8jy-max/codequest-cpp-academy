@@ -67,7 +67,17 @@ async function verifyExercise(ex: Exercise) {
       await expectTests(ex.solution, ex.tests, `${ex.id} lösning`);
       expect(checkRequirements(ex.solution, ex.requires).every((r) => r.ok), `${ex.id} kodkrav`).toBe(true);
       expect(await failsSomeTest(ex.code, ex.tests, ex.requires as never), `${ex.id}: felkoden ska inte klara testerna`).toBe(true);
-      if (ex.bugLines) ex.bugLines.forEach((n) => expect(n <= ex.code.split('\n').length, `${ex.id} bugLine ${n}`).toBe(true));
+      if (ex.bugLines?.length) {
+        const lines = ex.bugLines.map((n) => ex.code.split('\n')[n - 1]);
+        lines.forEach((line, i) => {
+          expect(line, `${ex.id} bugLine ${ex.bugLines![i]}`).toBeDefined();
+          expect(line.trim(), `${ex.id} bugLine ${ex.bugLines![i]} är tom`).not.toBe('');
+        });
+        // Ett syntaxfel kan sitta på en klammer (saknat ;). Ett logikfel ska peka på minst en rad med kod.
+        if (ex.kind !== 'fix' || ex.variant !== 'syntax') {
+          expect(lines.some((l) => l.trim().replace(/[{};]/g, '') !== ''), `${ex.id}: felraderna ${ex.bugLines} är bara klamrar`).toBe(true);
+        }
+      }
       break;
     }
     case 'review': {

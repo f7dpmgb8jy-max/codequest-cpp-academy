@@ -9,6 +9,7 @@ import { m17, m18, m19, m20, m21 } from './modules/level2b';
 import { m22, m23, m24 } from './modules/level3';
 import { m25, m26 } from './modules/level4';
 import { m27, m28, m29 } from './modules/level5';
+import { m30 } from './modules/level5b';
 import { REVIEW_EXERCISES } from './reviews';
 import { MATH_EXERCISES } from './math';
 
@@ -24,7 +25,7 @@ export const LEVELS: Level[] = [
 export const MODULES: Module[] = [m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, m11, m12,
   m13, m14, m15, m16, m17, m18, m19, m20, m21,
   m22, m23, m24, m25, m26,
-  m27, m28, m29,
+  m27, m28, m29, m30,
 ];
 
 export const TOPIC_LABEL: Record<Topic, string> = {

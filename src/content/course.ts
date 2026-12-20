@@ -59,6 +59,7 @@ const PLAN: Omit<CoursePart, 'steps'>[] = [
   { id: 'd16', number: 16, title: 'Unreal-klasser', summary: 'Från vanlig C++ till Unreal: makron, prefix, UPROPERTY och Unreals typer.', modules: ['m27'], projects: [], unreal: ['u1'] },
   { id: 'd17', number: 17, title: 'Actors och Components', summary: 'BeginPlay, Tick, DeltaTime och komponenter.', modules: ['m28'], projects: [], unreal: ['u2', 'u3'] },
   { id: 'd18', number: 18, title: 'Unreal i praktiken', summary: 'Kollisioner, events, Cast och att granska AI-genererad Unreal-kod.', modules: ['m29'], projects: [], unreal: ['u4'] },
+  { id: 'd19', number: 19, title: 'Spelsystem i Unreal', summary: 'Character, Enhanced Input, liv, interaktion, inventory och uppdrag som komponenter.', modules: ['m30'], projects: [], unreal: ['u5', 'u6', 'u7', 'u8', 'u9'] },
 ];
 
 const PROJECT_TITLE: Record<string, string> = {

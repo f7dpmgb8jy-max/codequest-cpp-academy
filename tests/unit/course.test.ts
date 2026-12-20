@@ -6,7 +6,7 @@ import { PROJECTS } from '../../src/content/projects';
 import m09 from '../../src/content/lessons/m09-1.md?raw';
 
 describe('kursplan', () => {
-  test('18 delar', () => expect(COURSE.length).toBe(18));
+  test('19 delar', () => expect(COURSE.length).toBe(19));
   test('varje modul i exakt en del', () => {
     for (const m of MODULES) expect(COURSE.filter((p) => p.modules.includes(m.id)).length, m.id).toBe(1);
   });
@@ -65,8 +65,8 @@ import { resolveExercise } from '../../src/learning/session';
 
 describe('Unreal-delarna', () => {
   const unrealParts = COURSE.slice(15);
-  test('del 16–18 är Unreal och har valfria Unreal-steg före delprovet', () => {
-    expect(unrealParts.map((p) => p.id)).toEqual(['d16', 'd17', 'd18']);
+  test('del 16–19 är Unreal och har valfria Unreal-steg före delprovet', () => {
+    expect(unrealParts.map((p) => p.id)).toEqual(['d16', 'd17', 'd18', 'd19']);
     for (const p of unrealParts) {
       const kinds = p.steps.map((s) => s.kind);
       expect(kinds, p.id).toContain('unreal');
