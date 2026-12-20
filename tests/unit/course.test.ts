@@ -6,7 +6,7 @@ import { PROJECTS } from '../../src/content/projects';
 import m09 from '../../src/content/lessons/m09-1.md?raw';
 
 describe('kursplan', () => {
-  test('15 delar', () => expect(COURSE.length).toBe(15));
+  test('18 delar', () => expect(COURSE.length).toBe(18));
   test('varje modul i exakt en del', () => {
     for (const m of MODULES) expect(COURSE.filter((p) => p.modules.includes(m.id)).length, m.id).toBe(1);
   });
@@ -21,7 +21,7 @@ describe('kursplan', () => {
     for (const p of COURSE)
       for (const s of p.steps) {
         const ok =
-          s.kind === 'learn' ? findLesson(s.ref) : s.kind === 'exercise' ? getStaticExercise(s.ref) : s.kind === 'mission' ? findMission(s.ref) : s.kind === 'project' ? PROJECTS.find((x) => x.id === s.ref) : findPart(s.ref);
+          s.kind === 'learn' ? findLesson(s.ref) : s.kind === 'exercise' ? getStaticExercise(s.ref) : s.kind === 'mission' ? findMission(s.ref) : s.kind === 'project' ? PROJECTS.find((x) => x.id === s.ref) : s.kind === 'unreal' ? UNREAL_TASKS.find((x) => x.id === s.ref) : findPart(s.ref);
         expect(ok, `${s.id} ${s.kind} ${s.ref}`).toBeTruthy();
       }
   });
@@ -54,5 +54,54 @@ describe('kursplan', () => {
     const b = partTopics(1);
     expect(a.every((t) => b.includes(t))).toBe(true);
     expect(b.length).toBeGreaterThan(a.length);
+  });
+});
+
+import { UNREAL_TASKS } from '../../src/content/unreal';
+import { buildExam } from '../../src/learning/session';
+import { repetitionItems } from '../../src/learning/course';
+import { defaultState } from '../../src/lib/store';
+import { resolveExercise } from '../../src/learning/session';
+
+describe('Unreal-delarna', () => {
+  const unrealParts = COURSE.slice(15);
+  test('del 16–18 är Unreal och har valfria Unreal-steg före delprovet', () => {
+    expect(unrealParts.map((p) => p.id)).toEqual(['d16', 'd17', 'd18']);
+    for (const p of unrealParts) {
+      const kinds = p.steps.map((s) => s.kind);
+      expect(kinds, p.id).toContain('unreal');
+      expect(kinds.lastIndexOf('unreal'), p.id).toBeLessThan(kinds.indexOf('exam'));
+    }
+    expect(COURSE.slice(0, 15).every((p) => p.steps.every((s) => s.kind !== 'unreal'))).toBe(true);
+  });
+  test('alla Unreal-uppgifter används och ref går att lösa upp', () => {
+    const refs = COURSE.flatMap((p) => p.steps.filter((s) => s.kind === 'unreal').map((s) => s.ref));
+    expect([...refs].sort()).toEqual(UNREAL_TASKS.map((t) => t.id).sort());
+  });
+  test('delprovet i del 18 har minst 7 frågor', () => {
+    const plan = buildExam('part', 'd18', defaultState(), 1234);
+    expect(plan.items.length).toBeGreaterThanOrEqual(7);
+  });
+  test('repetition i del 18 ger aldrig självbedömning', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const items = repetitionItems(defaultState(), 17, seed * 31);
+      for (const id of items) expect(resolveExercise(id)?.kind, id).not.toBe('explain');
+    }
+  });
+});
+
+describe('Unreal-kod körs aldrig', () => {
+  const UNREAL = /\b(UCLASS|UPROPERTY|UFUNCTION|GENERATED_BODY|UE_LOG|AActor|FVector|FRotator|TArray|FString|Super::|CreateDefaultSubobject|AddDynamic)\b/;
+  const strip = (code: string) => code.replace(/\/\/.*$/gm, '');
+  test('övningar med Unreal-kod rättas utan kompilering', () => {
+    for (const m of MODULES) {
+      for (const e of m.exercises) {
+        const code = 'code' in e && e.code ? strip(e.code) : 'lines' in e ? e.lines.join('\n') : 'solution' in e && e.solution ? strip(e.solution) : '';
+        if (!UNREAL.test(code)) continue;
+        const ok =
+          e.kind === 'mcq' || (e.kind === 'fill' && e.expectedOutput === undefined) || (e.kind === 'order' && e.expectedOutput === undefined) || (e.kind === 'review' && !e.tests);
+        expect(ok, `${e.id} (${e.kind})`).toBe(true);
+      }
+    }
   });
 });

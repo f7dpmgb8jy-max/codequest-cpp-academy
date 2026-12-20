@@ -4,6 +4,7 @@
 // svårare övningar → repetition. Varje del slutar med stort prov (om något) och delprov.
 import { findModule } from './index';
 import { MISSIONS } from './missions';
+import { findUnrealTask } from './unreal';
 import type { Exercise, ExerciseKind, Topic } from './types';
 
 export type StepKind = 'learn' | 'exercise' | 'mission' | 'repeat' | 'exam' | 'project' | 'unreal';
@@ -24,6 +25,8 @@ export interface CoursePart {
   summary: string;
   modules: string[];
   projects: string[];
+  /** Valfria projekt i Unreal Engine (id i UNREAL_TASKS), före delprovet. */
+  unreal: string[];
   steps: CourseStep[];
 }
 
@@ -38,21 +41,24 @@ export const STEP_LABEL: Record<StepKind, string> = {
 };
 
 const PLAN: Omit<CoursePart, 'steps'>[] = [
-  { id: 'd1', number: 1, title: 'Hej och variabler', summary: 'Ditt första program, cout och att spara värden.', modules: ['m01', 'm02'], projects: [] },
-  { id: 'd2', number: 2, title: 'Räkna och fråga', summary: 'Matematik, cin och att läsa in från spelaren.', modules: ['m03', 'm04'], projects: [] },
-  { id: 'd3', number: 3, title: 'Jämförelser och if', summary: 'Låt programmet välja väg.', modules: ['m05', 'm06'], projects: [] },
-  { id: 'd4', number: 4, title: 'Logik och menyer', summary: '&&, ||, ! och menyer med char.', modules: ['m07', 'm08'], projects: [] },
-  { id: 'd5', number: 5, title: 'while och for', summary: 'Upprepa kod med loopar.', modules: ['m09', 'm10'], projects: [] },
-  { id: 'd6', number: 6, title: 'Spelloopar', summary: 'break, continue och allt tillsammans.', modules: ['m11', 'm12'], projects: ['p-kingdom'] },
-  { id: 'd7', number: 7, title: 'Funktioner', summary: 'Dela upp koden och förstå scope.', modules: ['m13', 'm14'], projects: [] },
-  { id: 'd8', number: 8, title: 'Val och listor', summary: 'switch, arrays och vector.', modules: ['m15', 'm16', 'm17'], projects: [] },
-  { id: 'd9', number: 9, title: 'Text och strukturer', summary: 'string och struct.', modules: ['m18', 'm19'], projects: ['p-inventory'] },
-  { id: 'd10', number: 10, title: 'Felsök och bygg', summary: 'Hitta fel, granska kod och bygg större program.', modules: ['m20', 'm21'], projects: ['p-combat', 'p-dungeon'] },
-  { id: 'd11', number: 11, title: 'Klasser och objekt', summary: 'Egna typer med både data och funktioner.', modules: ['m22'], projects: [] },
-  { id: 'd12', number: 12, title: 'Konstruktorer och inkapsling', summary: 'private, getters, setters och konstruktorer.', modules: ['m23'], projects: [] },
-  { id: 'd13', number: 13, title: 'Arv och polymorfism', summary: 'Basklasser, virtual och override – så som Unreal är byggt.', modules: ['m24'], projects: [] },
-  { id: 'd14', number: 14, title: 'Referenser och pekare', summary: 'Adresser, pekare, nullptr och ->, som i all Unreal-kod.', modules: ['m25'], projects: [] },
-  { id: 'd15', number: 15, title: 'Modern C++', summary: 'auto, unique_ptr, lambdas och algoritmer. Avslutas med ett stort prov.', modules: ['m26'], projects: ['p-oop'] },
+  { id: 'd1', number: 1, title: 'Hej och variabler', summary: 'Ditt första program, cout och att spara värden.', modules: ['m01', 'm02'], projects: [], unreal: [] },
+  { id: 'd2', number: 2, title: 'Räkna och fråga', summary: 'Matematik, cin och att läsa in från spelaren.', modules: ['m03', 'm04'], projects: [], unreal: [] },
+  { id: 'd3', number: 3, title: 'Jämförelser och if', summary: 'Låt programmet välja väg.', modules: ['m05', 'm06'], projects: [], unreal: [] },
+  { id: 'd4', number: 4, title: 'Logik och menyer', summary: '&&, ||, ! och menyer med char.', modules: ['m07', 'm08'], projects: [], unreal: [] },
+  { id: 'd5', number: 5, title: 'while och for', summary: 'Upprepa kod med loopar.', modules: ['m09', 'm10'], projects: [], unreal: [] },
+  { id: 'd6', number: 6, title: 'Spelloopar', summary: 'break, continue och allt tillsammans.', modules: ['m11', 'm12'], projects: ['p-kingdom'], unreal: [] },
+  { id: 'd7', number: 7, title: 'Funktioner', summary: 'Dela upp koden och förstå scope.', modules: ['m13', 'm14'], projects: [], unreal: [] },
+  { id: 'd8', number: 8, title: 'Val och listor', summary: 'switch, arrays och vector.', modules: ['m15', 'm16', 'm17'], projects: [], unreal: [] },
+  { id: 'd9', number: 9, title: 'Text och strukturer', summary: 'string och struct.', modules: ['m18', 'm19'], projects: ['p-inventory'], unreal: [] },
+  { id: 'd10', number: 10, title: 'Felsök och bygg', summary: 'Hitta fel, granska kod och bygg större program.', modules: ['m20', 'm21'], projects: ['p-combat', 'p-dungeon'], unreal: [] },
+  { id: 'd11', number: 11, title: 'Klasser och objekt', summary: 'Egna typer med både data och funktioner.', modules: ['m22'], projects: [], unreal: [] },
+  { id: 'd12', number: 12, title: 'Konstruktorer och inkapsling', summary: 'private, getters, setters och konstruktorer.', modules: ['m23'], projects: [], unreal: [] },
+  { id: 'd13', number: 13, title: 'Arv och polymorfism', summary: 'Basklasser, virtual och override – så som Unreal är byggt.', modules: ['m24'], projects: [], unreal: [] },
+  { id: 'd14', number: 14, title: 'Referenser och pekare', summary: 'Adresser, pekare, nullptr och ->, som i all Unreal-kod.', modules: ['m25'], projects: [], unreal: [] },
+  { id: 'd15', number: 15, title: 'Modern C++', summary: 'auto, unique_ptr, lambdas och algoritmer. Avslutas med ett stort prov.', modules: ['m26'], projects: ['p-oop'], unreal: [] },
+  { id: 'd16', number: 16, title: 'Unreal-klasser', summary: 'Från vanlig C++ till Unreal: makron, prefix, UPROPERTY och Unreals typer.', modules: ['m27'], projects: [], unreal: ['u1'] },
+  { id: 'd17', number: 17, title: 'Actors och Components', summary: 'BeginPlay, Tick, DeltaTime och komponenter.', modules: ['m28'], projects: [], unreal: ['u2', 'u3'] },
+  { id: 'd18', number: 18, title: 'Unreal i praktiken', summary: 'Kollisioner, events, Cast och att granska AI-genererad Unreal-kod.', modules: ['m29'], projects: [], unreal: ['u4'] },
 ];
 
 const PROJECT_TITLE: Record<string, string> = {
@@ -103,6 +109,7 @@ function buildSteps(plan: Omit<CoursePart, 'steps'>): CourseStep[] {
     out.push({ kind: 'repeat', ref: plan.id, title: 'Repetition: blandat från allt hittills', topic: mod.topic });
   }
   for (const p of plan.projects) out.push({ kind: 'project', ref: p, title: PROJECT_TITLE[p] ?? p });
+  for (const u of plan.unreal) out.push({ kind: 'unreal', ref: u, title: findUnrealTask(u)?.title ?? u });
   out.push({ kind: 'exam', ref: plan.id, title: `Delprov: ${plan.title}` });
   return out.map((s, i) => ({ ...s, id: `${plan.id}-${i + 1}` }));
 }
