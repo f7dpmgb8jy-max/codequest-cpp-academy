@@ -6,6 +6,7 @@ import { KIND_LABEL } from '../../content/types';
 import { TOPIC_LABEL } from '../../content';
 import { recordAttempt, type AttemptInput } from '../../learning/progress';
 import { claudePrompt } from '../../learning/session';
+import { outputTips } from '../../learning/missionTips';
 import { normalizeOutput, gradeCode, GRADE_TEXT, type GradeResult } from '../../compiler/grading';
 import { runCode, wrapProgram, type RunResult } from '../../compiler';
 import { update, useAppState } from '../../lib/store';
@@ -410,9 +411,17 @@ function OrderBody({ ex, submitted, onResult }: KindProps<OrderExercise>) {
 }
 
 // ---------- Kodrättning (skriv, rätta fel, förbättra) ----------
-function GradeView({ g }: { g: GradeResult }) {
+function GradeView({ g, code }: { g: GradeResult; code?: string }) {
+  const failed = g.outcomes.find((o) => !o.passed);
+  const tips = code && failed ? outputTips(failed.test.expected, failed.actual, code, failed.test.stdin).slice(0, 2) : [];
   return (
     <div>
+      {tips.map((t, i) => (
+        <div key={i} className="tip-box">
+          <span className="lbl">{i === 0 ? 'Kolla det här' : 'Kolla också'}</span>
+          {t}
+        </div>
+      ))}
       {(g.status === 'compile' || g.status === 'service') && g.firstRun && <OutputView result={g.firstRun} />}
       {g.outcomes.length > 0 && (
         <ul className="test-list">
@@ -482,7 +491,7 @@ function CodeTask({ ex, exam, onResult, onCode, startCode, label }: KindProps<Wr
     const err = g.status === 'compile' ? g.firstRun?.compilerOutput : g.outcomes.find((o) => !o.passed)?.detail;
     onCode(code, err);
     if (g.status === 'service') return; // tjänstefel räknas inte som försök
-    onResult({ score: g.score, title: GRADE_TEXT[g.status] + (g.status === 'partial' ? ` (${Math.round(g.score * 100)} %)` : ''), detail: <GradeView g={g} /> }, { error: g.status === 'compile' ? 'compile' : undefined });
+    onResult({ score: g.score, title: GRADE_TEXT[g.status] + (g.status === 'partial' ? ` (${Math.round(g.score * 100)} %)` : ''), detail: <GradeView g={g} code={exam ? undefined : code} /> }, { error: g.status === 'compile' ? 'compile' : undefined });
   }
   return (
     <div>
@@ -847,7 +856,7 @@ function ReviewFix({ ex }: { ex: ReviewExercise }) {
       {g && (
         <div className={`feedback ${g.status === 'passed' ? 'good' : 'bad'}`}>
           <div className="title">{GRADE_TEXT[g.status]}</div>
-          <GradeView g={g} />
+          <GradeView g={g} code={code} />
         </div>
       )}
     </div>

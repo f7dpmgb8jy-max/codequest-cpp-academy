@@ -1,18 +1,30 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { href, useRoute } from './lib/router';
 import { useApplyTheme } from './lib/theme';
 import { getSaveError, update } from './lib/store';
-import { HomePage, DailyPage } from './pages/Home';
-import { LearnPage, ModulePage, LessonPage, ExercisePage } from './pages/Learn';
-import { PracticePage } from './pages/Practice';
-import { WorkshopPage } from './pages/Workshop';
-import { ExamsPage } from './pages/Exams';
-import { ProjectsPage } from './pages/Projects';
-import { NotesPage } from './pages/Notes';
-import { ReferencePage } from './pages/Reference';
-import { SettingsPage } from './pages/Settings';
-import { MissionsPage, MissionPage, DiagnosticPage } from './pages/Missions';
 import { ThemeToggle } from './components/ThemeToggle';
+
+import { HomePage } from './pages/Home';
+
+// Sidor laddas när de behövs, så att första laddningen på mobilen blir mindre.
+const Daily = () => import('./pages/Daily');
+const Learn = () => import('./pages/Learn');
+const Missions = () => import('./pages/Missions');
+const DailyPage = lazy(() => Daily().then((m) => ({ default: m.DailyPage })));
+const LearnPage = lazy(() => Learn().then((m) => ({ default: m.LearnPage })));
+const ModulePage = lazy(() => Learn().then((m) => ({ default: m.ModulePage })));
+const LessonPage = lazy(() => Learn().then((m) => ({ default: m.LessonPage })));
+const ExercisePage = lazy(() => Learn().then((m) => ({ default: m.ExercisePage })));
+const PracticePage = lazy(() => import('./pages/Practice').then((m) => ({ default: m.PracticePage })));
+const WorkshopPage = lazy(() => import('./pages/Workshop').then((m) => ({ default: m.WorkshopPage })));
+const ExamsPage = lazy(() => import('./pages/Exams').then((m) => ({ default: m.ExamsPage })));
+const ProjectsPage = lazy(() => import('./pages/Projects').then((m) => ({ default: m.ProjectsPage })));
+const NotesPage = lazy(() => import('./pages/Notes').then((m) => ({ default: m.NotesPage })));
+const ReferencePage = lazy(() => import('./pages/Reference').then((m) => ({ default: m.ReferencePage })));
+const SettingsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SettingsPage })));
+const MissionsPage = lazy(() => Missions().then((m) => ({ default: m.MissionsPage })));
+const MissionPage = lazy(() => Missions().then((m) => ({ default: m.MissionPage })));
+const DiagnosticPage = lazy(() => Missions().then((m) => ({ default: m.DiagnosticPage })));
 
 const NAV: { path: string; label: string; short?: string; ico: string; tab: boolean }[] = [
   { path: '/', label: 'Hem', ico: '⌂', tab: true },
@@ -134,7 +146,7 @@ export function App() {
       </nav>
       <main className="main">
         {saveErr && <div className="banner bad">Kunde inte spara: {saveErr}. Exportera dina framsteg under Inställningar.</div>}
-        {page}
+        <Suspense fallback={<p className="muted cursor-blink">Laddar</p>}>{page}</Suspense>
       </main>
       <nav className="tabbar" aria-label="Flikar">
         {NAV.filter((n) => n.tab).map((n) => (
