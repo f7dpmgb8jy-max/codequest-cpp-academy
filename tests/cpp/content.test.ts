@@ -13,6 +13,8 @@ import { assembleOrder } from '../../src/components/exercises/orderUtil';
 import type { Exercise, TestCase } from '../../src/content/types';
 import { runLocal, cleanup } from './harness';
 import { PROJECT_SOLUTIONS } from './projectSolutions';
+import { MISSIONS, CHAPTERS } from '../../src/content/missions';
+import { findModule } from '../../src/content/index';
 
 afterAll(cleanup);
 
@@ -203,4 +205,27 @@ test('hänvisningar till moduler finns', async () => {
   const { findModule } = await import('../../src/content/index');
   for (const e of REFERENCE) expect(findModule(e.module), e.term).toBeTruthy();
   for (const p of NOTE_PAGES) p.relatedModules.forEach((m) => expect(findModule(m), `sida ${p.number}`).toBeTruthy());
+});
+
+describe('uppdrag', () => {
+  test('unika id och giltiga kapitel/moduler', () => {
+    const ids = MISSIONS.map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const m of MISSIONS) {
+      expect(CHAPTERS.some((c) => c.number === m.chapter), `${m.id} kapitel`).toBe(true);
+      expect(findModule(m.module), `${m.id} modul ${m.module}`).toBeTruthy();
+      expect(m.tests.length, m.id).toBeGreaterThan(0);
+      expect(m.hints.length, m.id).toBeGreaterThan(0);
+      for (const t of m.tips ?? []) expect(() => new RegExp(t.match), `${m.id} tipsmönster`).not.toThrow();
+    }
+  });
+  for (const m of MISSIONS) {
+    test(`${m.id} ${m.title}`, async () => {
+      await expectTests(m.solution, m.tests, `${m.id} lösning`);
+      const reqs = checkRequirements(m.solution, m.requires);
+      expect(reqs.filter((r) => !r.ok).map((r) => r.req.label), `${m.id} kodkrav`).toEqual([]);
+      // startkoden ska kompilera men inte redan vara rätt
+      expect(await failsSomeTest(m.starter, m.tests, m.requires as never), `${m.id} startkod är redan rätt`).toBe(true);
+    });
+  }
 });

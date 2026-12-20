@@ -1,0 +1,1544 @@
+// Uppdrag: en guidad stig från "Hej!" till små system. Varje uppdrag säger vad du ska
+// försöka göra och vilken output som ska komma ut. Koden körs mot testfall; blir det fel
+// ger appen tips. Alla lösningar verifieras mot g++ i tests/cpp.
+import type { CodeRequirement, TestCase } from './types';
+import { cpp, REQ } from './helpers';
+
+export interface Mission {
+  id: string;
+  chapter: number;
+  title: string;
+  /** Vad du ska försöka göra (Markdown). */
+  brief: string;
+  starter: string;
+  tests: TestCase[];
+  requires?: CodeRequirement[];
+  /** Stegvisa tips, från en knuff till nästan lösningen. */
+  hints: string[];
+  solution: string;
+  /** Uppdragsspecifika tips som visas om koden matchar mönstret och svaret är fel. */
+  tips?: { match: string; text: string }[];
+  stdinHint?: string;
+  /** Modul med lektion om ämnet. */
+  module: string;
+}
+
+export interface Chapter {
+  number: number;
+  title: string;
+  summary: string;
+}
+
+export const CHAPTERS: Chapter[] = [
+  { number: 1, title: 'Första stegen', summary: 'Skriv ut text med cout.' },
+  { number: 2, title: 'Variabler', summary: 'Spara värden och använd dem.' },
+  { number: 3, title: 'Inmatning och räkning', summary: 'Läs in med cin och räkna.' },
+  { number: 4, title: 'Beslut', summary: 'if, else if och else.' },
+  { number: 5, title: 'Tecken och menyer', summary: 'char, && och ||.' },
+  { number: 6, title: 'Loopar', summary: 'while och for.' },
+  { number: 7, title: 'Spelloopar', summary: 'break, menyer och strider.' },
+  { number: 8, title: 'Funktioner', summary: 'Dela upp koden i delar.' },
+  { number: 9, title: 'Listor och text', summary: 'vector och string.' },
+  { number: 10, title: 'Små system', summary: 'struct och allt tillsammans.' },
+];
+
+const START = (extra = '', includes = '') => cpp`
+  #include <iostream>${includes}
+  using namespace std;
+
+  int main() {${extra}
+      // Skriv din kod här
+
+      return 0;
+  }`;
+const STR = '\n#include <string>';
+const VEC = '\n#include <string>\n#include <vector>';
+
+const NO_ANSWER = (n: string, label = 'Skriver inte in svaret direkt') => ({ pattern: `<<\\s*"[^"]*\\b${n}\\b`, label, forbid: true });
+
+export const MISSIONS: Mission[] = [
+  // ---------------- Kapitel 1 ----------------
+  {
+    id: 'q01',
+    chapter: 1,
+    title: 'Hej!',
+    module: 'm01',
+    brief: 'Ditt allra första program. Få datorn att skriva **Hej!**\n\nAnvänd `cout << "..." << endl;` inuti main.',
+    starter: START(),
+    tests: [{ expected: 'Hej!' }],
+    hints: ['Text skrivs inom dubbla citattecken: "Hej!"', 'cout << "Hej!" << endl;', 'Glöm inte semikolon i slutet av raden.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          cout << "Hej!" << endl;
+          return 0;
+      }`,
+    tips: [{ match: "cout\\s*>>", text: 'cout använder << (pilarna pekar mot cout). >> används med cin.' }],
+  },
+  {
+    id: 'q02',
+    chapter: 1,
+    title: 'Två rader',
+    module: 'm01',
+    brief: 'Skriv två rader. `endl` gör att nästa utskrift hamnar på en ny rad.',
+    starter: START(),
+    tests: [{ expected: 'Välkommen till CodeQuest!\nLåt äventyret börja.' }],
+    hints: ['Två cout-rader, en för varje textrad.', 'Avsluta varje rad med << endl;'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          cout << "Välkommen till CodeQuest!" << endl;
+          cout << "Låt äventyret börja." << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q03',
+    chapter: 1,
+    title: 'Hjältekortet',
+    module: 'm01',
+    brief: 'Skriv ut ett hjältekort med tre rader, exakt som i förväntad output.',
+    starter: START(),
+    tests: [{ expected: 'Namn: Arin\nKlass: Riddare\nNivå: 1' }],
+    hints: ['Tre cout-rader.', 'Mellanslaget efter kolon måste vara med.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          cout << "Namn: Arin" << endl;
+          cout << "Klass: Riddare" << endl;
+          cout << "Nivå: 1" << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q04',
+    chapter: 1,
+    title: 'Rita ett svärd',
+    module: 'm01',
+    brief: 'Rita svärdet med text. Bakstreck `\\` är speciellt i C++-text: skriv `\\\\` för att få ett bakstreck.',
+    starter: START(),
+    tests: [{ expected: '  /\\\n  ||\n ====\n  ||' }],
+    hints: ['Fyra cout-rader. Mellanslagen i början räknas.', 'Första raden: cout << "  /\\\\" << endl;'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          cout << "  /\\" << endl;
+          cout << "  ||" << endl;
+          cout << " ====" << endl;
+          cout << "  ||" << endl;
+          return 0;
+      }`,
+    tips: [{ match: '"\\s*/\\\\"', text: 'Ett ensamt \\ före " gör citattecknet till text. Skriv två bakstreck: \\\\' }],
+  },
+  {
+    id: 'q05',
+    chapter: 1,
+    title: 'Drakens röst',
+    module: 'm01',
+    brief: 'Citattecken inuti text skrivs `\\"`. Skriv ut repliken exakt.',
+    starter: START(),
+    tests: [{ expected: 'Draken sa: "Ge mig guldet!"' }],
+    hints: ['\\" blir ett citattecken i utskriften.', 'cout << "Draken sa: \\"Ge mig guldet!\\"" << endl;'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          cout << "Draken sa: \"Ge mig guldet!\"" << endl;
+          return 0;
+      }`,
+  },
+
+  // ---------------- Kapitel 2 ----------------
+  {
+    id: 'q06',
+    chapter: 2,
+    title: 'Spara HP',
+    module: 'm02',
+    brief: 'Skapa en variabel `int hp = 100;` och skriv ut den efter texten `HP: `.',
+    starter: START(),
+    tests: [{ expected: 'HP: 100' }],
+    requires: [{ pattern: 'int\\s+hp\\s*=', label: 'Skapar variabeln hp' }, { pattern: '<<\\s*hp\\b', label: 'Skriver ut hp med cout' }, NO_ANSWER('100')],
+    hints: ['int hp = 100;', 'cout << "HP: " << hp << endl;'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int hp = 100;
+          cout << "HP: " << hp << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q07',
+    chapter: 2,
+    title: 'Hitta guld',
+    module: 'm03',
+    brief: 'Du har 50 guld och hittar 25 till. Låt **programmet** räkna ut summan: ändra variabeln och skriv ut den.',
+    starter: START('\n    int gold = 50;'),
+    tests: [{ expected: 'Guld: 75' }],
+    requires: [{ pattern: 'gold\\s*(\\+=|=\\s*gold\\s*\\+)', label: 'Ökar gold' }, NO_ANSWER('75')],
+    hints: ['gold += 25; ökar värdet med 25.', 'Skriv sedan ut gold, inte talet 75.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int gold = 50;
+          gold += 25;
+          cout << "Guld: " << gold << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q08',
+    chapter: 2,
+    title: 'Namn och nivå',
+    module: 'm02',
+    brief: 'Skapa `string name = "Mira";` och `int level = 3;`. Skriv ut dem i en mening.',
+    starter: START('', STR),
+    tests: [{ expected: 'Mira är nivå 3' }],
+    requires: [{ pattern: 'string\\s+name', label: 'Skapar string name' }, { pattern: 'int\\s+level', label: 'Skapar int level' }],
+    hints: ['cout << name << " är nivå " << level << endl;', 'Mellanslagen ligger inuti texten.'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      int main() {
+          string name = "Mira";
+          int level = 3;
+          cout << name << " är nivå " << level << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q09',
+    chapter: 2,
+    title: 'Byt vapen mellan händerna',
+    module: 'm02',
+    brief: 'Vänster hand har skada 5, höger 9. Byt värdena med hjälp av en tredje variabel, och skriv ut dem.',
+    starter: START('\n    int left = 5;\n    int right = 9;'),
+    tests: [{ expected: 'Vänster: 9, Höger: 5' }],
+    requires: [{ pattern: 'left\\s*=\\s*right', label: 'left får rights värde' }],
+    hints: ['Om du skriver left = right; försvinner det gamla värdet i left.', 'Spara först: int temp = left;', 'temp = left; left = right; right = temp;'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int left = 5;
+          int right = 9;
+          int temp = left;
+          left = right;
+          right = temp;
+          cout << "Vänster: " << left << ", Höger: " << right << endl;
+          return 0;
+      }`,
+  },
+
+  // ---------------- Kapitel 3 ----------------
+  {
+    id: 'q10',
+    chapter: 3,
+    title: 'Vad heter du?',
+    module: 'm04',
+    brief: 'Läs in ett namn med `cin` och hälsa.',
+    starter: START('', STR),
+    stdinHint: 'ett namn, t.ex. Arin',
+    tests: [
+      { stdin: 'Arin', expected: 'Hej, Arin!' },
+      { stdin: 'Mira', expected: 'Hej, Mira!' },
+    ],
+    requires: [REQ.cin],
+    hints: ['string name;', 'cin >> name;', 'cout << "Hej, " << name << "!" << endl;'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      int main() {
+          string name;
+          cin >> name;
+          cout << "Hej, " << name << "!" << endl;
+          return 0;
+      }`,
+    tips: [{ match: 'cin\\s*<<', text: 'cin använder >> (pilarna pekar mot variabeln).' }],
+  },
+  {
+    id: 'q11',
+    chapter: 3,
+    title: 'Skadan',
+    module: 'm03',
+    brief: 'Läs in attack och rustning. Skadan är attack minus rustning.',
+    starter: START(),
+    stdinHint: 'två tal, t.ex. 12 4',
+    tests: [
+      { stdin: '12 4', expected: 'Skada: 8' },
+      { stdin: '30 11', expected: 'Skada: 19' },
+    ],
+    requires: [REQ.cin],
+    hints: ['int attack; int armor;', 'cin >> attack >> armor;', 'cout << "Skada: " << attack - armor << endl;'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int attack;
+          int armor;
+          cin >> attack >> armor;
+          cout << "Skada: " << attack - armor << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q12',
+    chapter: 3,
+    title: 'Dela bytet',
+    module: 'm03',
+    brief: 'Läs in guld och antal spelare. Skriv hur mycket var och en får och hur mycket som blir över. `%` ger resten.',
+    starter: START(),
+    stdinHint: 'guld och spelare, t.ex. 23 4',
+    tests: [
+      { stdin: '23 4', expected: 'Var och en: 5\nÖver: 3' },
+      { stdin: '30 3', expected: 'Var och en: 10\nÖver: 0' },
+    ],
+    requires: [REQ.modulo],
+    hints: ['gold / players ger hela delar.', 'gold % players ger resten.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int gold;
+          int players;
+          cin >> gold >> players;
+          cout << "Var och en: " << gold / players << endl;
+          cout << "Över: " << gold % players << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q13',
+    chapter: 3,
+    title: 'Speltid',
+    module: 'm03',
+    brief: 'Läs in antal sekunder och skriv dem som minuter och sekunder.',
+    starter: START(),
+    stdinHint: 'sekunder, t.ex. 135',
+    tests: [
+      { stdin: '135', expected: '2 min 15 s' },
+      { stdin: '59', expected: '0 min 59 s' },
+      { stdin: '600', expected: '10 min 0 s' },
+    ],
+    hints: ['En minut är 60 sekunder.', 'minuter = sek / 60, sekunder = sek % 60'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int seconds;
+          cin >> seconds;
+          cout << seconds / 60 << " min " << seconds % 60 << " s" << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q14',
+    chapter: 3,
+    title: 'Medelskada',
+    module: 'm03',
+    brief: 'Läs in tre träffar och skriv medelvärdet (heltal räcker – decimalerna försvinner med int).',
+    starter: START(),
+    stdinHint: 'tre tal, t.ex. 10 20 31',
+    tests: [
+      { stdin: '10 20 31', expected: 'Medel: 20' },
+      { stdin: '5 5 6', expected: 'Medel: 5' },
+    ],
+    hints: ['Summera först, dela sedan.', '(a + b + c) / 3 – parenteserna behövs.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int a;
+          int b;
+          int c;
+          cin >> a >> b >> c;
+          cout << "Medel: " << (a + b + c) / 3 << endl;
+          return 0;
+      }`,
+    tips: [{ match: 'a\\s*\\+\\s*b\\s*\\+\\s*c\\s*/\\s*3', text: 'Utan parenteser delas bara c med 3. Skriv (a + b + c) / 3.' }],
+  },
+
+  // ---------------- Kapitel 4 ----------------
+  {
+    id: 'q15',
+    chapter: 4,
+    title: 'Lever hjälten?',
+    module: 'm06',
+    brief: 'Läs in HP. Mer än 0 → `Lever`, annars `Besegrad`.',
+    starter: START(),
+    stdinHint: 'HP, t.ex. 12',
+    tests: [
+      { stdin: '12', expected: 'Lever' },
+      { stdin: '0', expected: 'Besegrad' },
+      { stdin: '-5', expected: 'Besegrad' },
+    ],
+    requires: [REQ.if, REQ.else],
+    hints: ['if (hp > 0) { ... } else { ... }', 'Testa med 0: ska ge Besegrad.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int hp;
+          cin >> hp;
+          if (hp > 0) {
+              cout << "Lever" << endl;
+          } else {
+              cout << "Besegrad" << endl;
+          }
+          return 0;
+      }`,
+    tips: [{ match: 'hp\\s*>=\\s*0', text: '>= 0 betyder att 0 HP räknas som levande. Ska det vara > 0?' }],
+  },
+  {
+    id: 'q16',
+    chapter: 4,
+    title: 'Har du råd?',
+    module: 'm06',
+    brief: 'Läs in guld och pris. Räcker guldet: skriv `Köpt! Kvar: X`. Annars `För dyrt`.',
+    starter: START(),
+    stdinHint: 'guld och pris, t.ex. 50 30',
+    tests: [
+      { stdin: '50 30', expected: 'Köpt! Kvar: 20' },
+      { stdin: '30 30', expected: 'Köpt! Kvar: 0' },
+      { stdin: '10 30', expected: 'För dyrt' },
+    ],
+    requires: [REQ.if],
+    hints: ['Exakt rätt summa räcker – använd >=.', 'Kvar = gold - price.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int gold;
+          int price;
+          cin >> gold >> price;
+          if (gold >= price) {
+              cout << "Köpt! Kvar: " << gold - price << endl;
+          } else {
+              cout << "För dyrt" << endl;
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q17',
+    chapter: 4,
+    title: 'Hälsomätaren',
+    module: 'm06',
+    brief: 'Läs in HP. 70 eller mer: `Stark`. 30 eller mer: `Skadad`. Över 0: `Kritisk`. Annars `Besegrad`.',
+    starter: START(),
+    stdinHint: 'HP',
+    tests: [
+      { stdin: '70', expected: 'Stark' },
+      { stdin: '69', expected: 'Skadad' },
+      { stdin: '30', expected: 'Skadad' },
+      { stdin: '1', expected: 'Kritisk' },
+      { stdin: '0', expected: 'Besegrad' },
+    ],
+    requires: [REQ.elseIf],
+    hints: ['Börja med det högsta villkoret.', 'if (hp >= 70) ... else if (hp >= 30) ... else if (hp > 0) ... else ...'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int hp;
+          cin >> hp;
+          if (hp >= 70) {
+              cout << "Stark" << endl;
+          } else if (hp >= 30) {
+              cout << "Skadad" << endl;
+          } else if (hp > 0) {
+              cout << "Kritisk" << endl;
+          } else {
+              cout << "Besegrad" << endl;
+          }
+          return 0;
+      }`,
+    tips: [{ match: 'if\\s*\\(\\s*hp\\s*>\\s*0\\s*\\)[\\s\\S]*else\\s+if\\s*\\(\\s*hp\\s*>=\\s*70', text: 'Villkoren prövas uppifrån. hp > 0 fångar allt – lägg det högsta villkoret först.' }],
+  },
+  {
+    id: 'q18',
+    chapter: 4,
+    title: 'Vems tur?',
+    module: 'm06',
+    brief: 'Läs in turnumret. Jämn tur: `Hjältens tur`. Udda: `Fiendens tur`.',
+    starter: START(),
+    stdinHint: 'tur, t.ex. 4',
+    tests: [
+      { stdin: '4', expected: 'Hjältens tur' },
+      { stdin: '7', expected: 'Fiendens tur' },
+      { stdin: '0', expected: 'Hjältens tur' },
+    ],
+    requires: [REQ.modulo],
+    hints: ['Ett tal är jämnt om resten vid delning med 2 är 0.', 'if (turn % 2 == 0)'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int turn;
+          cin >> turn;
+          if (turn % 2 == 0) {
+              cout << "Hjältens tur" << endl;
+          } else {
+              cout << "Fiendens tur" << endl;
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q19',
+    chapter: 4,
+    title: 'Den låsta porten',
+    module: 'm07',
+    brief: 'Läs in om du har nyckel (1 eller 0) och hur mycket guld du har. Porten öppnas med nyckel **och** minst 10 guld i tull.\n\n- Ingen nyckel: `Du behöver en nyckel`\n- Nyckel men under 10 guld: `Du behöver mer guld`\n- Annars: `Porten öppnas`',
+    starter: START(),
+    stdinHint: 'nyckel och guld, t.ex. 1 15',
+    tests: [
+      { stdin: '1 15', expected: 'Porten öppnas' },
+      { stdin: '1 10', expected: 'Porten öppnas' },
+      { stdin: '0 50', expected: 'Du behöver en nyckel' },
+      { stdin: '1 3', expected: 'Du behöver mer guld' },
+    ],
+    requires: [REQ.and],
+    hints: ['if (key == 1 && gold >= 10)', 'Sedan else if (key == 0) och sist else.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int key;
+          int gold;
+          cin >> key >> gold;
+          if (key == 1 && gold >= 10) {
+              cout << "Porten öppnas" << endl;
+          } else if (key == 0) {
+              cout << "Du behöver en nyckel" << endl;
+          } else {
+              cout << "Du behöver mer guld" << endl;
+          }
+          return 0;
+      }`,
+    tips: [{ match: '[^=!<>]=\\s*1\\s*&&|\\(\\s*key\\s*=\\s*[01]\\s*\\)', text: '= sätter ett värde, == jämför. I villkor ska det vara ==.' }],
+  },
+
+  // ---------------- Kapitel 5 ----------------
+  {
+    id: 'q20',
+    chapter: 5,
+    title: 'Grottan',
+    module: 'm08',
+    brief: 'Läs in ett tecken. `j` eller `J`: `Du går in i grottan`. `n` eller `N`: `Du vänder om`. Annat: `Svara j eller n`.',
+    starter: START(),
+    stdinHint: 'ett tecken',
+    tests: [
+      { stdin: 'j', expected: 'Du går in i grottan' },
+      { stdin: 'J', expected: 'Du går in i grottan' },
+      { stdin: 'N', expected: 'Du vänder om' },
+      { stdin: 'x', expected: 'Svara j eller n' },
+    ],
+    requires: [REQ.char, REQ.or],
+    hints: ['char answer; cin >> answer;', "Tecken skrivs med enkla citattecken: 'j'", "if (answer == 'j' || answer == 'J')"],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          char answer;
+          cin >> answer;
+          if (answer == 'j' || answer == 'J') {
+              cout << "Du går in i grottan" << endl;
+          } else if (answer == 'n' || answer == 'N') {
+              cout << "Du vänder om" << endl;
+          } else {
+              cout << "Svara j eller n" << endl;
+          }
+          return 0;
+      }`,
+    tips: [
+      { match: "==\\s*\"[a-zA-Z]\"", text: 'Ett tecken skrivs med enkla citattecken: \'j\', inte "j".' },
+      { match: "==\\s*'j'\\s*\\|\\|\\s*'J'", text: "Varje del måste vara en hel jämförelse: answer == 'j' || answer == 'J'." },
+    ],
+  },
+  {
+    id: 'q21',
+    chapter: 5,
+    title: 'Stridsmenyn',
+    module: 'm08',
+    brief: 'Läs in ett val: `a` = `Du attackerar!`, `f` = `Du försvarar dig.`, `d` = `Du dricker en dryck.` Stora bokstäver ska också fungera. Annat: `Ogiltigt val`.',
+    starter: START(),
+    stdinHint: 'a, f eller d',
+    tests: [
+      { stdin: 'a', expected: 'Du attackerar!' },
+      { stdin: 'F', expected: 'Du försvarar dig.' },
+      { stdin: 'd', expected: 'Du dricker en dryck.' },
+      { stdin: 'q', expected: 'Ogiltigt val' },
+    ],
+    requires: [REQ.char],
+    hints: ['Samma mönster som i Grottan, med tre val.', "choice == 'f' || choice == 'F'"],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          char choice;
+          cin >> choice;
+          if (choice == 'a' || choice == 'A') {
+              cout << "Du attackerar!" << endl;
+          } else if (choice == 'f' || choice == 'F') {
+              cout << "Du försvarar dig." << endl;
+          } else if (choice == 'd' || choice == 'D') {
+              cout << "Du dricker en dryck." << endl;
+          } else {
+              cout << "Ogiltigt val" << endl;
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q22',
+    chapter: 5,
+    title: 'Runläsaren',
+    module: 'm08',
+    brief: "Läs in ett tecken. Är det en siffra (`'0'`–`'9'`): `Siffra`. En bokstav a–z eller A–Z: `Bokstav`. Annars `Annat tecken`.",
+    starter: START(),
+    stdinHint: 'ett tecken',
+    tests: [
+      { stdin: '7', expected: 'Siffra' },
+      { stdin: 'g', expected: 'Bokstav' },
+      { stdin: 'Q', expected: 'Bokstav' },
+      { stdin: '#', expected: 'Annat tecken' },
+    ],
+    requires: [REQ.and, REQ.or],
+    hints: ["Tecken kan jämföras med < och >: c >= '0' && c <= '9'", "Bokstav: (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')"],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          char c;
+          cin >> c;
+          if (c >= '0' && c <= '9') {
+              cout << "Siffra" << endl;
+          } else if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+              cout << "Bokstav" << endl;
+          } else {
+              cout << "Annat tecken" << endl;
+          }
+          return 0;
+      }`,
+  },
+
+  // ---------------- Kapitel 6 ----------------
+  {
+    id: 'q23',
+    chapter: 6,
+    title: 'Nedräkning',
+    module: 'm09',
+    brief: 'Läs in ett tal N. Räkna ned från N till 1, ett tal per rad, och skriv sedan `Start!`.',
+    starter: START(),
+    stdinHint: 'N, t.ex. 3',
+    tests: [
+      { stdin: '3', expected: '3\n2\n1\nStart!' },
+      { stdin: '1', expected: '1\nStart!' },
+    ],
+    requires: [{ pattern: '\\b(for|while)\\s*\\(', label: 'Använder en loop' }],
+    hints: ['while (n > 0) { ... }', 'Skriv ut n, minska sedan med n--.', 'Skriv Start! efter loopen.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int n;
+          cin >> n;
+          while (n > 0) {
+              cout << n << endl;
+              n--;
+          }
+          cout << "Start!" << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q24',
+    chapter: 6,
+    title: 'Stridsropet',
+    module: 'm10',
+    brief: 'Läs in N och skriv `För kungariket!` N gånger.',
+    starter: START(),
+    stdinHint: 'N',
+    tests: [
+      { stdin: '3', expected: 'För kungariket!\nFör kungariket!\nFör kungariket!' },
+      { stdin: '1', expected: 'För kungariket!' },
+    ],
+    requires: [REQ.for],
+    hints: ['for (int i = 0; i < n; i++)', 'Lägg cout-raden mellan { och }.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int n;
+          cin >> n;
+          for (int i = 0; i < n; i++) {
+              cout << "För kungariket!" << endl;
+          }
+          return 0;
+      }`,
+    tips: [{ match: 'i\\s*<=\\s*n', text: 'Med i = 0 och i <= n blir det ett varv för mycket. Använd i < n (eller börja på 1).' }],
+  },
+  {
+    id: 'q25',
+    chapter: 6,
+    title: 'XP-summan',
+    module: 'm10',
+    brief: 'Nivå 1 ger 1 XP, nivå 2 ger 2 XP och så vidare. Läs in N och skriv summan för nivå 1 till N.',
+    starter: START(),
+    stdinHint: 'N',
+    tests: [
+      { stdin: '4', expected: 'Summa: 10' },
+      { stdin: '1', expected: 'Summa: 1' },
+      { stdin: '10', expected: 'Summa: 55' },
+    ],
+    requires: [{ pattern: '\\b(for|while)\\s*\\(', label: 'Använder en loop' }],
+    hints: ['Skapa int sum = 0; före loopen.', 'I loopen: sum += i;', 'Skriv ut efter loopen.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int n;
+          cin >> n;
+          int sum = 0;
+          for (int i = 1; i <= n; i++) {
+              sum += i;
+          }
+          cout << "Summa: " << sum << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q26',
+    chapter: 6,
+    title: 'Samla mynt',
+    module: 'm09',
+    brief: 'Läs in mynt tills talet 0 kommer. Skriv sedan totalen och hur många högar det var (0 räknas inte).',
+    starter: START(),
+    stdinHint: 't.ex. 5 10 3 0',
+    tests: [
+      { stdin: '5 10 3 0', expected: 'Totalt: 18\nHögar: 3' },
+      { stdin: '0', expected: 'Totalt: 0\nHögar: 0' },
+    ],
+    requires: [REQ.while],
+    hints: ['Läs första värdet före loopen.', 'while (coins != 0) { total += coins; count++; cin >> coins; }'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int coins;
+          int total = 0;
+          int count = 0;
+          cin >> coins;
+          while (coins != 0) {
+              total += coins;
+              count++;
+              cin >> coins;
+          }
+          cout << "Totalt: " << total << endl;
+          cout << "Högar: " << count << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q27',
+    chapter: 6,
+    title: 'Gånger-tabellen',
+    module: 'm10',
+    brief: 'Läs in ett tal och skriv dess gångertabell från 1 till 5, i formatet `3 x 1 = 3`.',
+    starter: START(),
+    stdinHint: 'ett tal',
+    tests: [
+      { stdin: '3', expected: '3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15' },
+      { stdin: '7', expected: '7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35' },
+    ],
+    requires: [REQ.for],
+    hints: ['for (int i = 1; i <= 5; i++)', 'cout << n << " x " << i << " = " << n * i << endl;'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int n;
+          cin >> n;
+          for (int i = 1; i <= 5; i++) {
+              cout << n << " x " << i << " = " << n * i << endl;
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q28',
+    chapter: 6,
+    title: 'Gissa talet',
+    module: 'm09',
+    brief: 'Det hemliga talet är 7. Läs in gissningar tills rätt tal kommer. Skriv `För lågt` eller `För högt` efter varje fel gissning, och till sist `Rätt på N försök!`.',
+    starter: START('\n    int secret = 7;'),
+    stdinHint: 't.ex. 3 9 7',
+    tests: [
+      { stdin: '3 9 7', expected: 'För lågt\nFör högt\nRätt på 3 försök!' },
+      { stdin: '7', expected: 'Rätt på 1 försök!' },
+    ],
+    requires: [REQ.while],
+    hints: ['Räkna försöken i en variabel.', 'Läs en gissning, öka försök, jämför.', 'Loopen fortsätter så länge guess != secret.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int secret = 7;
+          int guess;
+          int tries = 0;
+          cin >> guess;
+          tries++;
+          while (guess != secret) {
+              if (guess < secret) {
+                  cout << "För lågt" << endl;
+              } else {
+                  cout << "För högt" << endl;
+              }
+              cin >> guess;
+              tries++;
+          }
+          cout << "Rätt på " << tries << " försök!" << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q29',
+    chapter: 6,
+    title: 'Rita en mur',
+    module: 'm10',
+    brief: 'Läs in bredd och höjd. Rita en mur av `#` med så många tecken per rad och så många rader.',
+    starter: START(),
+    stdinHint: 'bredd höjd, t.ex. 4 2',
+    tests: [
+      { stdin: '4 2', expected: '####\n####' },
+      { stdin: '1 3', expected: '#\n#\n#' },
+    ],
+    requires: [REQ.for],
+    hints: ['En loop för raderna och en loop inuti för tecknen.', 'Efter den inre loopen: cout << endl;'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int w;
+          int h;
+          cin >> w >> h;
+          for (int row = 0; row < h; row++) {
+              for (int col = 0; col < w; col++) {
+                  cout << "#";
+              }
+              cout << endl;
+          }
+          return 0;
+      }`,
+  },
+
+  // ---------------- Kapitel 7 ----------------
+  {
+    id: 'q30',
+    chapter: 7,
+    title: 'Fällan',
+    module: 'm11',
+    brief: 'Läs in tal ett i taget. Vid det första negativa talet: skriv `Fälla vid steg N!` (N = vilket tal i ordningen) och avbryt med `break`.',
+    starter: START(),
+    stdinHint: 't.ex. 4 2 -1 5',
+    tests: [
+      { stdin: '4 2 -1 5', expected: 'Fälla vid steg 3!' },
+      { stdin: '-8', expected: 'Fälla vid steg 1!' },
+    ],
+    requires: [REQ.break],
+    hints: ['while (true) eller while (cin >> x)', 'Räkna steg med en variabel.', 'if (x < 0) { cout ...; break; }'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int x;
+          int step = 0;
+          while (cin >> x) {
+              step++;
+              if (x < 0) {
+                  cout << "Fälla vid steg " << step << "!" << endl;
+                  break;
+              }
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q31',
+    chapter: 7,
+    title: 'Huvudmenyn',
+    module: 'm11',
+    brief: 'Läs kommandon i en loop: `h` = `Hej, äventyrare!`, `s` = `Allt väl.`, `q` = `Hejdå!` och avsluta. Allt annat: `Okänt kommando`.',
+    starter: START(),
+    stdinHint: 't.ex. h x s q',
+    tests: [
+      { stdin: 'h x s q', expected: 'Hej, äventyrare!\nOkänt kommando\nAllt väl.\nHejdå!' },
+      { stdin: 'q', expected: 'Hejdå!' },
+    ],
+    requires: [REQ.char, REQ.break],
+    hints: ['while (true) { char c; cin >> c; ... }', "if (c == 'q') { cout << \"Hejdå!\" << endl; break; }"],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          while (true) {
+              char c;
+              cin >> c;
+              if (c == 'q') {
+                  cout << "Hejdå!" << endl;
+                  break;
+              } else if (c == 'h') {
+                  cout << "Hej, äventyrare!" << endl;
+              } else if (c == 's') {
+                  cout << "Allt väl." << endl;
+              } else {
+                  cout << "Okänt kommando" << endl;
+              }
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q32',
+    chapter: 7,
+    title: 'Striden',
+    module: 'm12',
+    brief: 'Hjälten har 30 HP och gör 8 skada. Läs in fiendens HP och skada. De slår varannan gång, hjälten först. Fienden slår bara om den lever. Skriv sedan antal rundor och vem som vann.\n\nFörsta raden: `Rundor: N`. Andra raden: `Seger!` eller `Förlust!`.',
+    starter: START('\n    int hp = 30;\n    int attack = 8;'),
+    stdinHint: 'fiendens HP och skada, t.ex. 20 6',
+    tests: [
+      { stdin: '20 6', expected: 'Rundor: 3\nSeger!' },
+      { stdin: '50 12', expected: 'Rundor: 3\nFörlust!' },
+      { stdin: '8 99', expected: 'Rundor: 1\nSeger!' },
+    ],
+    requires: [REQ.while, REQ.and],
+    hints: ['while (hp > 0 && enemyHp > 0)', 'I loopen: fienden tar skada, sedan om den lever: hjälten tar skada. rounds++.', 'Efter loopen: if (hp > 0) Seger annars Förlust.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+          int hp = 30;
+          int attack = 8;
+          int enemyHp;
+          int enemyAttack;
+          cin >> enemyHp >> enemyAttack;
+          int rounds = 0;
+          while (hp > 0 && enemyHp > 0) {
+              enemyHp -= attack;
+              if (enemyHp > 0) {
+                  hp -= enemyAttack;
+              }
+              rounds++;
+          }
+          cout << "Rundor: " << rounds << endl;
+          if (hp > 0) {
+              cout << "Seger!" << endl;
+          } else {
+              cout << "Förlust!" << endl;
+          }
+          return 0;
+      }`,
+    tips: [{ match: 'hp\\s*>\\s*0\\s*\\|\\|', text: 'Med || fortsätter striden tills båda har fallit. Striden ska sluta när någon faller: använd &&.' }],
+  },
+  {
+    id: 'q33',
+    chapter: 7,
+    title: 'Marknaden',
+    module: 'm12',
+    brief: 'Du har 100 guld. Läs in varunummer tills 0 kommer. `1` = Dryck (20 guld), `2` = Svärd (50 guld). Skriv `Köpt Dryck, kvar 80` och så vidare, eller `För lite guld`. Okänt nummer: `Finns inte`. Sist: `Guld kvar: X`.',
+    starter: START('\n    int gold = 100;'),
+    stdinHint: 't.ex. 2 2 1 0',
+    tests: [
+      { stdin: '2 2 1 0', expected: 'Köpt Svärd, kvar 50\nKöpt Svärd, kvar 0\nFör lite guld\nGuld kvar: 0' },
+      { stdin: '1 9 0', expected: 'Köpt Dryck, kvar 80\nFinns inte\nGuld kvar: 80' },
+    ],
+    requires: [REQ.while],
+    hints: ['Läs numret i loopen och avsluta vid 0.', 'Bestäm namn och pris, kontrollera sedan om guldet räcker.'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      int main() {
+          int gold = 100;
+          int item;
+          while (cin >> item && item != 0) {
+              string name;
+              int price;
+              if (item == 1) {
+                  name = "Dryck";
+                  price = 20;
+              } else if (item == 2) {
+                  name = "Svärd";
+                  price = 50;
+              } else {
+                  cout << "Finns inte" << endl;
+                  continue;
+              }
+              if (gold >= price) {
+                  gold -= price;
+                  cout << "Köpt " << name << ", kvar " << gold << endl;
+              } else {
+                  cout << "För lite guld" << endl;
+              }
+          }
+          cout << "Guld kvar: " << gold << endl;
+          return 0;
+      }`,
+  },
+
+  // ---------------- Kapitel 8 ----------------
+  {
+    id: 'q34',
+    chapter: 8,
+    title: 'Hälsningsfunktionen',
+    module: 'm13',
+    brief: 'Skriv funktionen `void greet(string name)` som skriver `Välkommen, NAMN!`. Läs in två namn i main och anropa funktionen för båda.',
+    starter: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      // Skriv funktionen greet här
+
+      int main() {
+
+          return 0;
+      }`,
+    stdinHint: 'två namn',
+    tests: [{ stdin: 'Arin Mira', expected: 'Välkommen, Arin!\nVälkommen, Mira!' }],
+    requires: [REQ.func('greet')],
+    hints: ['void greet(string name) { cout << ... ; }', 'Funktionen ska stå ovanför main.', 'I main: läs a och b, anropa greet(a); greet(b);'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      void greet(string name) {
+          cout << "Välkommen, " << name << "!" << endl;
+      }
+
+      int main() {
+          string a;
+          string b;
+          cin >> a >> b;
+          greet(a);
+          greet(b);
+          return 0;
+      }`,
+  },
+  {
+    id: 'q35',
+    chapter: 8,
+    title: 'Skadeformeln',
+    module: 'm13',
+    brief: 'Skriv `int calcDamage(int attack, int armor)` som returnerar attack minus rustning, men **aldrig under 0**. Läs in två par och skriv skadan för varje.',
+    starter: cpp`
+      #include <iostream>
+      using namespace std;
+
+      // Skriv calcDamage här
+
+      int main() {
+
+          return 0;
+      }`,
+    stdinHint: 'fyra tal: attack rustning attack rustning',
+    tests: [
+      { stdin: '12 4 3 9', expected: '8\n0' },
+      { stdin: '5 5 20 1', expected: '0\n19' },
+    ],
+    requires: [REQ.func('calcDamage'), { pattern: '\\breturn\\b', label: 'Använder return' }],
+    hints: ['int damage = attack - armor;', 'if (damage < 0) return 0;', 'I main: cout << calcDamage(a, b) << endl;'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int calcDamage(int attack, int armor) {
+          int damage = attack - armor;
+          if (damage < 0) {
+              return 0;
+          }
+          return damage;
+      }
+
+      int main() {
+          int a1;
+          int r1;
+          int a2;
+          int r2;
+          cin >> a1 >> r1 >> a2 >> r2;
+          cout << calcDamage(a1, r1) << endl;
+          cout << calcDamage(a2, r2) << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q36',
+    chapter: 8,
+    title: 'Lever de?',
+    module: 'm13',
+    brief: 'Skriv `bool isAlive(int hp)`. Läs in tre HP-värden och skriv `Lever` eller `Död` för vart och ett, med hjälp av funktionen.',
+    starter: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+
+          return 0;
+      }`,
+    stdinHint: 'tre tal',
+    tests: [{ stdin: '10 0 -3', expected: 'Lever\nDöd\nDöd' }],
+    requires: [REQ.func('isAlive'), { pattern: '\\bbool\\s+isAlive', label: 'Returnerar bool' }],
+    hints: ['bool isAlive(int hp) { return hp > 0; }', 'Använd en for-loop som går tre varv i main.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      bool isAlive(int hp) {
+          return hp > 0;
+      }
+
+      int main() {
+          for (int i = 0; i < 3; i++) {
+              int hp;
+              cin >> hp;
+              if (isAlive(hp)) {
+                  cout << "Lever" << endl;
+              } else {
+                  cout << "Död" << endl;
+              }
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q37',
+    chapter: 8,
+    title: 'Läkande dryck',
+    module: 'm13',
+    brief: 'Skriv `void heal(int& hp, int amount)` som ökar hp men **aldrig över 100**. `&` gör att funktionen ändrar originalet. Läs in hp och två mängder och skriv `HP: X` efter varje läkning.',
+    starter: cpp`
+      #include <iostream>
+      using namespace std;
+
+      int main() {
+
+          return 0;
+      }`,
+    stdinHint: 'hp mängd mängd, t.ex. 40 30 50',
+    tests: [
+      { stdin: '40 30 50', expected: 'HP: 70\nHP: 100' },
+      { stdin: '95 1 1', expected: 'HP: 96\nHP: 97' },
+    ],
+    requires: [REQ.func('heal'), { pattern: 'int\\s*&\\s*hp', label: 'Tar hp som referens (int&)' }],
+    hints: ['hp += amount; if (hp > 100) hp = 100;', 'Utan & ändras bara en kopia.'],
+    solution: cpp`
+      #include <iostream>
+      using namespace std;
+
+      void heal(int& hp, int amount) {
+          hp += amount;
+          if (hp > 100) {
+              hp = 100;
+          }
+      }
+
+      int main() {
+          int hp;
+          int a;
+          int b;
+          cin >> hp >> a >> b;
+          heal(hp, a);
+          cout << "HP: " << hp << endl;
+          heal(hp, b);
+          cout << "HP: " << hp << endl;
+          return 0;
+      }`,
+  },
+
+  // ---------------- Kapitel 9 ----------------
+  {
+    id: 'q38',
+    chapter: 9,
+    title: 'Ryggsäcken',
+    module: 'm17',
+    brief: 'Läs in föremål (ett ord var) tills ordet `klar` kommer. Spara dem i en `vector<string>`. Skriv `Du bär N saker:` och sedan varje sak som `- Svärd`.',
+    starter: START('', VEC),
+    stdinHint: 't.ex. Svärd Rep Fackla klar',
+    tests: [
+      { stdin: 'Svärd Rep Fackla klar', expected: 'Du bär 3 saker:\n- Svärd\n- Rep\n- Fackla' },
+      { stdin: 'klar', expected: 'Du bär 0 saker:' },
+    ],
+    requires: [REQ.vector, REQ.pushBack],
+    hints: ['vector<string> bag;', 'while (cin >> item && item != "klar") bag.push_back(item);', 'for (string s : bag) cout << "- " << s << endl;'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      int main() {
+          vector<string> bag;
+          string item;
+          while (cin >> item && item != "klar") {
+              bag.push_back(item);
+          }
+          cout << "Du bär " << bag.size() << " saker:" << endl;
+          for (string s : bag) {
+              cout << "- " << s << endl;
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q39',
+    chapter: 9,
+    title: 'Topplistan',
+    module: 'm17',
+    brief: 'Läs in N och sedan N poäng. Spara dem i en vector och skriv högsta och lägsta poäng.',
+    starter: START('', VEC),
+    stdinHint: 'N följt av N tal, t.ex. 4 30 75 12 60',
+    tests: [
+      { stdin: '4 30 75 12 60', expected: 'Högst: 75\nLägst: 12' },
+      { stdin: '1 9', expected: 'Högst: 9\nLägst: 9' },
+    ],
+    requires: [REQ.vector],
+    hints: ['Läs in i en loop med push_back.', 'Starta high och low med första värdet.', 'Jämför varje värde med high och low.'],
+    solution: cpp`
+      #include <iostream>
+      #include <vector>
+      using namespace std;
+
+      int main() {
+          int n;
+          cin >> n;
+          vector<int> scores;
+          for (int i = 0; i < n; i++) {
+              int x;
+              cin >> x;
+              scores.push_back(x);
+          }
+          int high = scores[0];
+          int low = scores[0];
+          for (int s : scores) {
+              if (s > high) high = s;
+              if (s < low) low = s;
+          }
+          cout << "Högst: " << high << endl;
+          cout << "Lägst: " << low << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q40',
+    chapter: 9,
+    title: 'Spegelordet',
+    module: 'm18',
+    brief: 'Läs in ett ord (utan å, ä, ö). Skriv det baklänges och sedan antal bokstäver.',
+    starter: START('', STR),
+    stdinHint: 'ett ord, t.ex. drake',
+    tests: [
+      { stdin: 'drake', expected: 'ekard\n5' },
+      { stdin: 'x', expected: 'x\n1' },
+    ],
+    hints: ['word.length() ger antal tecken.', 'for (int i = word.length() - 1; i >= 0; i--) cout << word[i];'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      int main() {
+          string word;
+          cin >> word;
+          for (int i = (int)word.length() - 1; i >= 0; i--) {
+              cout << word[i];
+          }
+          cout << endl << word.length() << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q41',
+    chapter: 9,
+    title: 'Hemliga meddelandet',
+    module: 'm18',
+    brief: 'Läs in en hel rad med `getline`. Räkna hur många gånger tecknet `*` förekommer och skriv `Stjärnor: N`.',
+    starter: START('', STR),
+    stdinHint: 'en rad text',
+    tests: [
+      { stdin: 'gå * norr ** sedan *\n', expected: 'Stjärnor: 4' },
+      { stdin: 'inga här\n', expected: 'Stjärnor: 0' },
+    ],
+    requires: [REQ.getline],
+    hints: ['string line; getline(cin, line);', "for (char c : line) if (c == '*') count++;"],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      int main() {
+          string line;
+          getline(cin, line);
+          int count = 0;
+          for (char c : line) {
+              if (c == '*') {
+                  count++;
+              }
+          }
+          cout << "Stjärnor: " << count << endl;
+          return 0;
+      }`,
+  },
+
+  // ---------------- Kapitel 10 ----------------
+  {
+    id: 'q42',
+    chapter: 10,
+    title: 'Hjältens struct',
+    module: 'm19',
+    brief: 'Skapa `struct Hero` med `name`, `hp` och `attack`. Läs in värdena till en Hero och skriv kortet:\n\n```output\n== Arin ==\nHP: 40\nAttack: 7\n```',
+    starter: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      // struct Hero här
+
+      int main() {
+
+          return 0;
+      }`,
+    stdinHint: 'namn hp attack',
+    tests: [
+      { stdin: 'Arin 40 7', expected: '== Arin ==\nHP: 40\nAttack: 7' },
+      { stdin: 'Bo 1 99', expected: '== Bo ==\nHP: 1\nAttack: 99' },
+    ],
+    requires: [REQ.struct],
+    hints: ['struct Hero { string name; int hp; int attack; };', 'Hero h; cin >> h.name >> h.hp >> h.attack;'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      struct Hero {
+          string name;
+          int hp;
+          int attack;
+      };
+
+      int main() {
+          Hero h;
+          cin >> h.name >> h.hp >> h.attack;
+          cout << "== " << h.name << " ==" << endl;
+          cout << "HP: " << h.hp << endl;
+          cout << "Attack: " << h.attack << endl;
+          return 0;
+      }`,
+    tips: [{ match: '\\}\\s*\\n\\s*int\\s+main', text: 'En struct-definition måste avslutas med semikolon: };' }],
+  },
+  {
+    id: 'q43',
+    chapter: 10,
+    title: 'Fiendelistan',
+    module: 'm19',
+    brief: 'Läs in N och sedan N fiender (namn och HP). Spara dem som structs i en vector. Skriv `Starkast: NAMN (HP)` och `Total HP: X`.',
+    starter: START('', VEC),
+    stdinHint: 't.ex. 3 Orc 40 Troll 70 Goblin 15',
+    tests: [
+      { stdin: '3 Orc 40 Troll 70 Goblin 15', expected: 'Starkast: Troll (70)\nTotal HP: 125' },
+      { stdin: '1 Råtta 3', expected: 'Starkast: Råtta (3)\nTotal HP: 3' },
+    ],
+    requires: [REQ.struct, REQ.vector],
+    hints: ['struct Enemy { string name; int hp; };', 'vector<Enemy> enemies; push_back i en loop.', 'Spara index för den starkaste.'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      struct Enemy {
+          string name;
+          int hp;
+      };
+
+      int main() {
+          int n;
+          cin >> n;
+          vector<Enemy> enemies;
+          for (int i = 0; i < n; i++) {
+              Enemy e;
+              cin >> e.name >> e.hp;
+              enemies.push_back(e);
+          }
+          int best = 0;
+          int total = 0;
+          for (int i = 0; i < (int)enemies.size(); i++) {
+              total += enemies[i].hp;
+              if (enemies[i].hp > enemies[best].hp) {
+                  best = i;
+              }
+          }
+          cout << "Starkast: " << enemies[best].name << " (" << enemies[best].hp << ")" << endl;
+          cout << "Total HP: " << total << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q44',
+    chapter: 10,
+    title: 'Uppdragsloggen',
+    module: 'm19',
+    brief: 'Kommandon i en loop:\n\n- `n NAMN` – nytt uppdrag\n- `k NR` – markera nummer NR som klart (1 är första)\n- `v` – visa alla som `1. [ ] Namn` eller `1. [x] Namn`\n- `q` – avsluta\n\nAnvänd en struct med namn och bool done.',
+    starter: START('', VEC),
+    stdinHint: 't.ex. n Vargar n Brunnen k 1 v q',
+    tests: [
+      { stdin: 'n Vargar n Brunnen k 1 v q', expected: '1. [x] Vargar\n2. [ ] Brunnen' },
+      { stdin: 'n Draken v k 1 v q', expected: '1. [ ] Draken\n1. [x] Draken' },
+    ],
+    requires: [REQ.struct, REQ.vector],
+    hints: ['struct Quest { string name; bool done; };', 'while (cin >> cmd && cmd != \'q\')', 'k: quests[nr - 1].done = true;'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      struct Quest {
+          string name;
+          bool done;
+      };
+
+      int main() {
+          vector<Quest> quests;
+          char cmd;
+          while (cin >> cmd && cmd != 'q') {
+              if (cmd == 'n') {
+                  Quest q;
+                  cin >> q.name;
+                  q.done = false;
+                  quests.push_back(q);
+              } else if (cmd == 'k') {
+                  int nr;
+                  cin >> nr;
+                  if (nr >= 1 && nr <= (int)quests.size()) {
+                      quests[nr - 1].done = true;
+                  }
+              } else if (cmd == 'v') {
+                  for (int i = 0; i < (int)quests.size(); i++) {
+                      cout << i + 1 << ". [" << (quests[i].done ? "x" : " ") << "] " << quests[i].name << endl;
+                  }
+              }
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q45',
+    chapter: 10,
+    title: 'Mini-RPG',
+    module: 'm21',
+    brief: 'Hjälten har 50 HP och attack 10. Läs in N fiender (namn, HP, attack). Hjälten möter dem i tur och ordning. Varje runda slår hjälten först, och fienden slår tillbaka om den lever.\n\n- Besegrad fiende: `NAMN besegrad! HP kvar: X`\n- Hjälten faller: `Hjälten föll mot NAMN` och programmet slutar\n- Alla besegrade: `Alla fiender besegrade!`\n\nAnvänd en struct och en funktion för striden.',
+    starter: START('', VEC),
+    stdinHint: 't.ex. 2 Goblin 20 4 Orc 30 9',
+    tests: [
+      { stdin: '2 Goblin 20 4 Orc 30 9', expected: 'Goblin besegrad! HP kvar: 46\nOrc besegrad! HP kvar: 28\nAlla fiender besegrade!' },
+      { stdin: '2 Drake 100 20 Orc 5 1', expected: 'Hjälten föll mot Drake' },
+    ],
+    requires: [REQ.struct, { pattern: '\\b(void|bool|int)\\s+\\w+\\s*\\([^)]*\\)\\s*\\{[\\s\\S]*int\\s+main', label: 'Har en egen funktion' }],
+    hints: ['struct Enemy { string name; int hp; int attack; };', 'bool fight(int& heroHp, Enemy e) – returnerar true om hjälten vann.', 'Loopa över fienderna och avbryt om fight returnerar false.'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      struct Enemy {
+          string name;
+          int hp;
+          int attack;
+      };
+
+      bool fight(int& heroHp, Enemy e) {
+          while (heroHp > 0 && e.hp > 0) {
+              e.hp -= 10;
+              if (e.hp > 0) {
+                  heroHp -= e.attack;
+              }
+          }
+          return heroHp > 0;
+      }
+
+      int main() {
+          int n;
+          cin >> n;
+          vector<Enemy> enemies;
+          for (int i = 0; i < n; i++) {
+              Enemy e;
+              cin >> e.name >> e.hp >> e.attack;
+              enemies.push_back(e);
+          }
+          int hp = 50;
+          for (const Enemy& e : enemies) {
+              if (fight(hp, e)) {
+                  cout << e.name << " besegrad! HP kvar: " << hp << endl;
+              } else {
+                  cout << "Hjälten föll mot " << e.name << endl;
+                  return 0;
+              }
+          }
+          cout << "Alla fiender besegrade!" << endl;
+          return 0;
+      }`,
+  },
+];
+
+export function findMission(id: string): Mission | undefined {
+  return MISSIONS.find((m) => m.id === id);
+}
+
+export function nextMissionId(id: string): string | undefined {
+  const i = MISSIONS.findIndex((m) => m.id === id);
+  return MISSIONS[i + 1]?.id;
+}
