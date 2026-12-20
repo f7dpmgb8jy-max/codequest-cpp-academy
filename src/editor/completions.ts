@@ -62,4 +62,5 @@ const SNIPPETS: Completion[] = [
   snippetCompletion('int ${namn}(int ${a}) {\n\t${}\n\treturn ${0};\n}', { label: 'int funktion', detail: 'funktion som returnerar int', type: 'function' }),
 ];
 
-export const cppCompletions = [completeFromList([...SNIPPETS, ...KEYWORDS]), completeAnyWord];
+export const CPP_COMPLETIONS: Completion[] = [...SNIPPETS, ...KEYWORDS];
+export const cppCompletions = [completeFromList(CPP_COMPLETIONS), completeAnyWord];

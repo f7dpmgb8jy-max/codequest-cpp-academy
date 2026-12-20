@@ -1,6 +1,7 @@
 // Visar och rättar alla övningstyper. Rättningen är regelbaserad: facit, riktiga körningar via
 // kompilatortjänsten och enkla textkontroller. Fria textsvar bedöms av användaren själv.
 import { useMemo, useState } from 'react';
+import { fillSlotCorrect, orderCorrect } from '../../learning/answers';
 import type { Exercise, FillExercise, McqExercise, OrderExercise, PredictExercise, ReviewExercise, TraceExercise, VisualizeExercise, ExplainExercise, WriteExercise, FixExercise } from '../../content/types';
 import { KIND_LABEL } from '../../content/types';
 import { TOPIC_LABEL } from '../../content';
@@ -346,8 +347,7 @@ function PredictBody({ ex, submitted, onResult }: KindProps<PredictExercise>) {
 function FillBody({ ex, submitted, onResult }: KindProps<FillExercise>) {
   const parts = ex.code.split('___');
   const [vals, setVals] = useState<string[]>(() => parts.slice(1).map(() => ''));
-  const clean = (t: string) => t.trim().replace(/\s+/g, ' ').replace(/\s*([(){};,<>=+\-*/])\s*/g, '$1');
-  const okAt = (i: number) => ex.answers[i].some((a) => clean(a) === clean(vals[i]));
+  const okAt = (i: number) => fillSlotCorrect(ex.answers[i], vals[i]);
   return (
     <div>
       <div className="fill-code">
@@ -403,8 +403,7 @@ function OrderBody({ ex, submitted, onResult }: KindProps<OrderExercise>) {
   const remaining = shuffled.filter((i) => !placed.includes(i));
   const check = () => {
     const texts = placed.map((i) => ex.lines[i]);
-    const orders = [ex.lines.map((_, i) => i), ...(ex.alternatives ?? [])];
-    const ok = orders.some((o) => o.every((idx, k) => ex.lines[idx] === texts[k]));
+    const ok = orderCorrect(ex, placed);
     const firstWrong = texts.findIndex((t, k) => t !== ex.lines[k]);
     onResult({ score: ok ? 1 : 0, title: ok ? 'Rätt ordning!' : `Inte riktigt. Första raden som avviker från en korrekt ordning är rad ${firstWrong + 1}.` });
   };
