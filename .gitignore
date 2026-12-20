@@ -5,3 +5,4 @@ dist
 /tmp
 src/content/notes.private.ts
 *.tsbuildinfo
+.superpowers/
