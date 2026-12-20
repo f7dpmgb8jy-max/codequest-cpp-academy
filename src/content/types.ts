@@ -79,8 +79,13 @@ export interface CodeRequirement {
   forbid?: boolean;
 }
 
+/** Kategorier i AI-kodgranskningen. */
+export type ReviewTag = 'logik' | 'oandlig' | 'jamforelse' | 'scope' | 'halsa' | 'lofte' | 'forbattra' | 'jamfor';
+
 interface Base {
   id: string;
+  /** Vad en granskningsövning tränar (AI-utvecklarläget). */
+  reviewTags?: ReviewTag[];
   kind: ExerciseKind;
   topic: Topic;
   /** Övriga ämnen som övningen också tränar. */

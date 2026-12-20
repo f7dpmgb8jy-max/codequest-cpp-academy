@@ -17,6 +17,7 @@ import { MISSIONS, CHAPTERS } from '../../src/content/missions';
 import { DIAGNOSTIC, diagnosticChapter } from '../../src/content/diagnostic';
 import { findModule } from '../../src/content/index';
 import { VISUALIZATIONS } from '../../src/content/visualizations';
+import { REVIEW_EXERCISES } from '../../src/content/reviews';
 
 afterAll(cleanup);
 
@@ -160,6 +161,22 @@ describe('generatorer', () => {
         const ex = g.make(seed * 7919);
         expect(ex.generator).toBe(g.id);
         await verifyExercise(ex);
+      }
+    });
+  }
+});
+
+describe('granskning', () => {
+  for (const ex of REVIEW_EXERCISES) {
+    test(`${ex.id} (${ex.kind}) ${ex.title}`, async () => {
+      await verifyExercise(ex);
+      if (ex.kind === 'review') expect(ex.bugLines.length, ex.id).toBeGreaterThan(0);
+      // Kodexemplen i jämförelserna kompilerar (funktioner får ett tomt main).
+      for (const [, b] of ex.prompt.matchAll(/```cpp\n([\s\S]*?)```/g)) {
+        const isFunc = /^\w[\w<>&:]*\s+\w+\([^)]*\)\s*\{/m.test(b);
+        const code = isFunc ? `#include <iostream>\n#include <vector>\nusing namespace std;\n${b}\nint main() { return 0; }` : wrapProgram(b);
+        const r = await runLocal(code);
+        expect(r.compileErrors, `${ex.id}:\n${b}`).toBe('');
       }
     });
   }

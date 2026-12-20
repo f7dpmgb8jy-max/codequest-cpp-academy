@@ -23,6 +23,7 @@ const NotesPage = lazy(() => import('./pages/Notes').then((m) => ({ default: m.N
 const ReferencePage = lazy(() => import('./pages/Reference').then((m) => ({ default: m.ReferencePage })));
 const TrainingPage = lazy(() => import('./pages/Training').then((m) => ({ default: m.TrainingPage })));
 const VisualizePage = lazy(() => import('./pages/Visualize').then((m) => ({ default: m.VisualizePage })));
+const ReviewPage = lazy(() => import('./pages/Review').then((m) => ({ default: m.ReviewPage })));
 const ProfilePage = lazy(() => import('./pages/Profile').then((m) => ({ default: m.ProfilePage })));
 const SettingsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SettingsPage })));
 
@@ -32,6 +33,7 @@ const NAV: { path: string; label: string; short?: string; ico: string; tab: bool
   { path: '/kod', label: 'Kodverkstad', short: 'Kod', ico: '{}', tab: true },
   { path: '/traning', label: 'Träning', ico: '◆', tab: true },
   { path: '/mer', label: 'Mer', ico: '…', tab: true },
+  { path: '/granska', label: 'Granska kod (AI-utvecklarläge)', ico: '⌕', tab: false },
   { path: '/visualisera', label: 'Visualiseringar', ico: '▷', tab: false },
   { path: '/profil', label: 'Kunskapsprofil', ico: '◎', tab: false },
   { path: '/projekt', label: 'Projekt', ico: '⚑', tab: false },
@@ -129,6 +131,9 @@ export function App() {
       break;
     case 'referens':
       page = <ReferencePage />;
+      break;
+    case 'granska':
+      page = <ReviewPage />;
       break;
     case 'visualisera':
       page = <VisualizePage id={parts[1]} />;

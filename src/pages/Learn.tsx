@@ -218,8 +218,8 @@ export function ExercisePage({ id }: { id: string }) {
   }
   return (
     <div>
-      <a className="back" href={href(m ? `/modul/${m.id}` : '/traning')}>
-        ‹ {m ? `Modul ${m.number}: ${m.title}` : 'Träning'}
+      <a className="back" href={href(m ? `/modul/${m.id}` : ex.reviewTags ? '/granska' : ex.kind === 'visualize' ? '/visualisera' : '/traning')}>
+        ‹ {m ? `Modul ${m.number}: ${m.title}` : ex.reviewTags ? 'Granska kod' : ex.kind === 'visualize' ? 'Visualiseringar' : 'Träning'}
       </a>
       <ExerciseView key={id} ex={ex} context={m ? 'lesson' : 'practice'} />
       {nextId && (
