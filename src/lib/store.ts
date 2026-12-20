@@ -222,7 +222,14 @@ function load(): AppState {
     const txt = localStorage.getItem(STORAGE_KEY);
     if (!txt) return defaultState();
     const raw = JSON.parse(txt);
-    if ((raw?.version ?? 1) < 2 && !localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, txt);
+    if ((raw?.version ?? 1) < 2 && !localStorage.getItem(BACKUP_KEY)) {
+      try {
+        localStorage.setItem(BACKUP_KEY, txt);
+      } catch {
+        // Ingen plats för säkerhetskopian: nollställ inte, behåll framstegen hellre än att förlora dem.
+        return migrate({ ...raw, version: SCHEMA_VERSION });
+      }
+    }
     const migrated = migrate(raw);
     if ((raw?.version ?? 1) < 2) localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
     return migrated;
