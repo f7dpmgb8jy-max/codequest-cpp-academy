@@ -443,3 +443,9 @@ pre code { padding: 0; background: none; border: 0; border-radius: 0; font-size:
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
 .chip { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 10px; min-height: 36px; background: var(--surface); cursor: pointer; font-size: 0.88rem; }
 .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+/* ---------- Spelmatematik ---------- */
+.playground-svg { width: 100%; max-width: 420px; aspect-ratio: 1; display: block; margin: 8px auto; touch-action: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: crosshair; }
+.playground-values { border-collapse: collapse; width: 100%; }
+.playground-values td { padding: 3px 6px; border-bottom: 1px solid var(--line-soft); }
+.playground-values td:last-child { font-family: var(--mono); text-align: right; }

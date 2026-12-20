@@ -9,6 +9,7 @@ import { currentLevel, moduleProgress, nextLesson, resolveExercise } from '../le
 import { newSeed } from '../lib/random';
 import { Markdown } from '../components/Markdown';
 import { ExerciseView } from '../components/exercises/ExerciseView';
+import { mathModuleOfExercise } from '../content/math';
 
 export function LearnPage() {
   const s = useAppState();
@@ -209,17 +210,21 @@ export function ExercisePage({ id }: { id: string }) {
   const ex = resolveExercise(id);
   if (!ex) return <p>Övningen finns inte.</p>;
   const m = moduleOfExercise.get(id);
+  const mm = m ? undefined : mathModuleOfExercise(id);
   let nextId: string | undefined;
   if (m) {
     const i = m.exercises.findIndex((e) => e.id === id);
     nextId = m.exercises[i + 1]?.id;
+  } else if (mm) {
+    const i = mm.exercises.findIndex((e) => e.id === id);
+    nextId = mm.exercises[i + 1]?.id;
   } else if (ex.generator) {
     nextId = `${ex.generator}~${newSeed()}`;
   }
   return (
     <div>
-      <a className="back" href={href(m ? `/modul/${m.id}` : ex.reviewTags ? '/granska' : ex.kind === 'visualize' ? '/visualisera' : '/traning')}>
-        ‹ {m ? `Modul ${m.number}: ${m.title}` : ex.reviewTags ? 'Granska kod' : ex.kind === 'visualize' ? 'Visualiseringar' : 'Träning'}
+      <a className="back" href={href(m ? `/modul/${m.id}` : mm ? `/matte/${mm.id}` : ex.reviewTags ? '/granska' : ex.kind === 'visualize' ? '/visualisera' : '/traning')}>
+        ‹ {m ? `Modul ${m.number}: ${m.title}` : mm ? `Spelmatematik ${mm.number}: ${mm.title}` : ex.reviewTags ? 'Granska kod' : ex.kind === 'visualize' ? 'Visualiseringar' : 'Träning'}
       </a>
       <ExerciseView key={id} ex={ex} context={m ? 'lesson' : 'practice'} />
       {nextId && (

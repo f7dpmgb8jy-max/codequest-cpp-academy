@@ -18,6 +18,7 @@ import { DIAGNOSTIC, diagnosticChapter } from '../../src/content/diagnostic';
 import { findModule } from '../../src/content/index';
 import { VISUALIZATIONS } from '../../src/content/visualizations';
 import { REVIEW_EXERCISES } from '../../src/content/reviews';
+import { MATH_MODULES } from '../../src/content/math';
 
 afterAll(cleanup);
 
@@ -163,6 +164,24 @@ describe('generatorer', () => {
         await verifyExercise(ex);
       }
     });
+  }
+});
+
+describe('spelmatematik', () => {
+  for (const m of MATH_MODULES) {
+    for (const ex of m.exercises) {
+      test(`${ex.id} (${ex.kind}) ${ex.title}`, () => verifyExercise(ex));
+    }
+    for (const l of m.lessons) {
+      test(`lektion ${l.id}: kodexempel kompilerar`, async () => {
+        const blocks = [...l.body.matchAll(/```cpp\n([\s\S]*?)```/g)].map((x) => x[1]);
+        expect(blocks.length, l.id).toBeGreaterThan(0);
+        for (const b of blocks) {
+          const r = await runLocal(wrapProgram(b));
+          expect(r.compileErrors, `${l.id}:\n${b}`).toBe('');
+        }
+      });
+    }
   }
 });
 

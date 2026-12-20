@@ -68,7 +68,7 @@ function TrainingSetup({ initial }: { initial: Topic[] }) {
 
       <p className="small">
         <a href={href('/visualisera')}>Visualiseringar</a> – stega igenom if, loopar, funktioner, scope, arrayer och vector rad för rad. ·{' '}
-        <a href={href('/granska')}>Granska kod</a> – AI-utvecklarläget. · <a href={href('/profil')}>Kunskapsprofil</a>
+        <a href={href('/granska')}>Granska kod</a> – AI-utvecklarläget. · <a href={href('/matte')}>Spelmatematik</a> · <a href={href('/profil')}>Kunskapsprofil</a>
       </p>
 
       <div className="card">
