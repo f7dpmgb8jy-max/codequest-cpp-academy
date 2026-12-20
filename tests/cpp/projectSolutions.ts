@@ -404,4 +404,132 @@ export const PROJECT_SOLUTIONS: Record<string, string> = {
         }
         return 0;
     }`,
+  'p-oop': cpp`
+    #include <iostream>
+    #include <memory>
+    #include <string>
+    #include <vector>
+    using namespace std;
+
+    class Unit {
+    protected:
+        string name;
+        int hp;
+
+    public:
+        Unit(string n, int h) : name(n), hp(h) {}
+        virtual ~Unit() = default;
+        string getName() const {
+            return name;
+        }
+        int getHp() const {
+            return hp;
+        }
+        bool alive() const {
+            return hp > 0;
+        }
+        void takeDamage(int d) {
+            hp -= d;
+            if (hp < 0) {
+                hp = 0;
+            }
+        }
+        virtual int attack(int round) const = 0;
+    };
+
+    class Hero : public Unit {
+    public:
+        Hero() : Unit("Hjälte", 80) {}
+        int attack(int round) const override {
+            return 10;
+        }
+    };
+
+    class Monster : public Unit {
+    public:
+        Monster(string n, int h) : Unit(n, h) {}
+        virtual string type() const = 0;
+    };
+
+    class Goblin : public Monster {
+    public:
+        Goblin(string n, int h) : Monster(n, h) {}
+        string type() const override {
+            return "Goblin";
+        }
+        int attack(int round) const override {
+            return 4;
+        }
+    };
+
+    class Orc : public Monster {
+    public:
+        Orc(string n, int h) : Monster(n, h) {}
+        string type() const override {
+            return "Orc";
+        }
+        int attack(int round) const override {
+            return 7;
+        }
+    };
+
+    class Dragon : public Monster {
+    public:
+        Dragon(string n, int h) : Monster(n, h) {}
+        string type() const override {
+            return "Drake";
+        }
+        int attack(int round) const override {
+            if (round % 3 == 0) {
+                return 15;
+            }
+            return 6;
+        }
+    };
+
+    int main() {
+        int n;
+        cin >> n;
+        vector<unique_ptr<Monster>> arena;
+        for (int i = 0; i < n; i++) {
+            char t;
+            string name;
+            int h;
+            cin >> t >> name >> h;
+            if (t == 'g') {
+                arena.push_back(make_unique<Goblin>(name, h));
+            } else if (t == 'o') {
+                arena.push_back(make_unique<Orc>(name, h));
+            } else {
+                arena.push_back(make_unique<Dragon>(name, h));
+            }
+        }
+        cout << "Arena: " << arena.size() << " monster" << endl;
+        for (const auto& m : arena) {
+            cout << m->type() << " " << m->getName() << " (" << m->getHp() << " HP)" << endl;
+        }
+
+        Hero hero;
+        int round = 1;
+        for (const auto& m : arena) {
+            while (hero.alive() && m->alive()) {
+                m->takeDamage(hero.attack(round));
+                cout << "Runda " << round << ": Hjälte slår " << m->getName() << " (" << m->getHp() << " kvar)" << endl;
+                if (m->alive()) {
+                    int d = m->attack(round);
+                    hero.takeDamage(d);
+                    cout << m->getName() << " slår tillbaka: " << d << " skada (" << hero.getHp() << " kvar)" << endl;
+                } else {
+                    cout << m->getName() << " är besegrad!" << endl;
+                }
+                round++;
+            }
+            if (!hero.alive()) {
+                cout << "Hjälte föll mot " << m->getName() << "." << endl;
+                return 0;
+            }
+        }
+        cout << "Seger! Hjälte har " << hero.getHp() << " HP kvar." << endl;
+        return 0;
+    }`,
 };

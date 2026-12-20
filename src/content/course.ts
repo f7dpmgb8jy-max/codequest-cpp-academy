@@ -51,6 +51,8 @@ const PLAN: Omit<CoursePart, 'steps'>[] = [
   { id: 'd11', number: 11, title: 'Klasser och objekt', summary: 'Egna typer med både data och funktioner.', modules: ['m22'], projects: [] },
   { id: 'd12', number: 12, title: 'Konstruktorer och inkapsling', summary: 'private, getters, setters och konstruktorer.', modules: ['m23'], projects: [] },
   { id: 'd13', number: 13, title: 'Arv och polymorfism', summary: 'Basklasser, virtual och override – så som Unreal är byggt.', modules: ['m24'], projects: [] },
+  { id: 'd14', number: 14, title: 'Referenser och pekare', summary: 'Adresser, pekare, nullptr och ->, som i all Unreal-kod.', modules: ['m25'], projects: [] },
+  { id: 'd15', number: 15, title: 'Modern C++', summary: 'auto, unique_ptr, lambdas och algoritmer. Avslutas med ett stort prov.', modules: ['m26'], projects: ['p-oop'] },
 ];
 
 const PROJECT_TITLE: Record<string, string> = {
@@ -58,6 +60,7 @@ const PROJECT_TITLE: Record<string, string> = {
   'p-inventory': 'Bygg ett inventariesystem',
   'p-combat': 'Bygg ett stridssystem',
   'p-dungeon': 'Planera och bygg en dungeon',
+  'p-oop': 'Bygg arenan med klasser',
 };
 
 const KIND_RANK: Partial<Record<ExerciseKind, number>> = { mcq: 0, predict: 1, fill: 2, order: 3, trace: 4, visualize: 5, fix: 6, review: 7, write: 8 };

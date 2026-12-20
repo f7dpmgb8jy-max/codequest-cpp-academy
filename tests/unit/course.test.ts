@@ -6,7 +6,7 @@ import { PROJECTS } from '../../src/content/projects';
 import m09 from '../../src/content/lessons/m09-1.md?raw';
 
 describe('kursplan', () => {
-  test('13 delar', () => expect(COURSE.length).toBe(13));
+  test('15 delar', () => expect(COURSE.length).toBe(15));
   test('varje modul i exakt en del', () => {
     for (const m of MODULES) expect(COURSE.filter((p) => p.modules.includes(m.id)).length, m.id).toBe(1);
   });

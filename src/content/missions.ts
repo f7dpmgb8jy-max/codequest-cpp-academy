@@ -4,6 +4,7 @@
 import type { CodeRequirement, TestCase } from './types';
 import { cpp, REQ } from './helpers';
 import { OOP } from './modules/level3';
+import { MODERN } from './modules/level4';
 
 export interface Mission {
   id: string;
@@ -44,6 +45,8 @@ export const CHAPTERS: Chapter[] = [
   { number: 11, title: 'Klasser', summary: 'Egna typer med data och funktioner.' },
   { number: 12, title: 'Inkapsling', summary: 'private, konstruktorer och regler.' },
   { number: 13, title: 'Arv', summary: 'Basklasser, virtual och override.' },
+  { number: 14, title: 'Pekare', summary: 'Referenser, pekare och nullptr.' },
+  { number: 15, title: 'Modern C++', summary: 'auto, unique_ptr, lambdas och algoritmer.' },
 ];
 
 const START = (extra = '', includes = '') => cpp`
@@ -2083,6 +2086,544 @@ export const MISSIONS: Mission[] = [
               cout << boss.getName() << " vinner" << endl;
           }
           cout << "Rundor: " << round << endl;
+          return 0;
+      }`,
+  },
+  // ---------------- Kapitel 14: Referenser och pekare ----------------
+  {
+    id: 'q56',
+    chapter: 14,
+    title: 'Byt vapen',
+    module: 'm25',
+    brief: 'Skriv en funktion `void swapWeapons(string& a, string& b)` som byter plats på två vapen.\n\nLäs två vapen, anropa funktionen och skriv `Höger: A, Vänster: B` med de nya värdena (första vapnet är i höger hand från början).',
+    starter: START('', STR),
+    stdinHint: 't.ex. Svärd Sköld',
+    tests: [
+      { stdin: 'Svärd Sköld', expected: 'Höger: Sköld, Vänster: Svärd' },
+      { stdin: 'Yxa Fackla', expected: 'Höger: Fackla, Vänster: Yxa' },
+    ],
+    requires: [REQ.func('swapWeapons'), MODERN.refParam],
+    hints: ['Parametrarna måste vara referenser, annars byts bara kopior.', 'Använd en tillfällig variabel: string tmp = a;', 'a = b; b = tmp;'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      using namespace std;
+
+      void swapWeapons(string& a, string& b) {
+          string tmp = a;
+          a = b;
+          b = tmp;
+      }
+
+      int main() {
+          string right, left;
+          cin >> right >> left;
+          swapWeapons(right, left);
+          cout << "Höger: " << right << ", Vänster: " << left << endl;
+          return 0;
+      }`,
+    tips: [{ match: 'swapWeapons\\s*\\(\\s*string\\s+\\w+\\s*,', text: 'Utan & får funktionen kopior. Skriv string& a, string& b.' }],
+  },
+  {
+    id: 'q57',
+    chapter: 14,
+    title: 'Välj mål',
+    module: 'm25',
+    brief: 'Läs N fiender (namn och HP). Använd en pekare `Enemy* target = nullptr;`.\n\nLäs kommandon tills `x`:\n- `t I` – sikta på fiende nummer I (från 0)\n- `a` – gör 10 skada på målet och skriv `NAMN: HP`, eller `Inget mål` om du inte siktat\n\nSkriv till sist alla fiender som `NAMN HP`.',
+    starter: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      class Enemy {
+      public:
+          string name;
+          int health;
+      };
+
+      int main() {
+          // Skriv din kod här
+
+          return 0;
+      }`,
+    stdinHint: 't.ex. 2 Orc 30 Varg 15 a t 1 a a t 0 a x',
+    tests: [
+      { stdin: '2 Orc 30 Varg 15 a t 1 a a t 0 a x', expected: 'Inget mål\nVarg: 5\nVarg: -5\nOrc: 20\nOrc 20\nVarg -5' },
+      { stdin: '1 Slem 8 x', expected: 'Slem 8' },
+    ],
+    requires: [MODERN.pointer, MODERN.nullptr, MODERN.arrow],
+    hints: ['Läs fienderna först, så att vectorn inte ändras medan du pekar in i den.', 'Kommandot t: target = &enemies[i];', 'Kommandot a: if (target == nullptr) { ... } else { target->health -= 10; ... }'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      class Enemy {
+      public:
+          string name;
+          int health;
+      };
+
+      int main() {
+          int n;
+          cin >> n;
+          vector<Enemy> enemies(n);
+          for (Enemy& e : enemies) {
+              cin >> e.name >> e.health;
+          }
+          Enemy* target = nullptr;
+          char cmd;
+          cin >> cmd;
+          while (cmd != 'x') {
+              if (cmd == 't') {
+                  int i;
+                  cin >> i;
+                  target = &enemies[i];
+              } else if (cmd == 'a') {
+                  if (target == nullptr) {
+                      cout << "Inget mål" << endl;
+                  } else {
+                      target->health -= 10;
+                      cout << target->name << ": " << target->health << endl;
+                  }
+              }
+              cin >> cmd;
+          }
+          for (const Enemy& e : enemies) {
+              cout << e.name << " " << e.health << endl;
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q58',
+    chapter: 14,
+    title: 'Närmaste fiende',
+    module: 'm25',
+    brief: 'Skriv en funktion `Enemy* closest(vector<Enemy>& enemies)` som returnerar en pekare till fienden med minst avstånd, eller `nullptr` om listan är tom.\n\nLäs N fiender (namn och avstånd). Skriv `Närmast: NAMN (D m)` eller `Ingen fiende`.',
+    starter: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      class Enemy {
+      public:
+          string name;
+          int distance;
+      };
+
+      int main() {
+          // Skriv din kod här
+
+          return 0;
+      }`,
+    stdinHint: 't.ex. 3 Orc 12 Varg 4 Troll 9',
+    tests: [
+      { stdin: '3 Orc 12 Varg 4 Troll 9', expected: 'Närmast: Varg (4 m)' },
+      { stdin: '0', expected: 'Ingen fiende' },
+      { stdin: '2 A 5 B 5', expected: 'Närmast: A (5 m)' },
+    ],
+    requires: [{ pattern: '\\*\\s*closest\\s*\\([^)]*\\)\\s*\\{', label: 'Definierar funktionen closest() som returnerar en pekare' }, MODERN.nullptr, MODERN.arrow],
+    hints: ['Enemy* best = nullptr; och loopa med for (Enemy& e : enemies).', 'Byt om best == nullptr || e.distance < best->distance. Returnera best.', 'I main: Enemy* c = closest(enemies); och kontrollera nullptr innan du skriver.'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      class Enemy {
+      public:
+          string name;
+          int distance;
+      };
+
+      Enemy* closest(vector<Enemy>& enemies) {
+          Enemy* best = nullptr;
+          for (Enemy& e : enemies) {
+              if (best == nullptr || e.distance < best->distance) {
+                  best = &e;
+              }
+          }
+          return best;
+      }
+
+      int main() {
+          int n;
+          cin >> n;
+          vector<Enemy> enemies(n);
+          for (Enemy& e : enemies) {
+              cin >> e.name >> e.distance;
+          }
+          Enemy* c = closest(enemies);
+          if (c == nullptr) {
+              cout << "Ingen fiende" << endl;
+          } else {
+              cout << "Närmast: " << c->name << " (" << c->distance << " m)" << endl;
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q59',
+    chapter: 14,
+    title: 'Hord via pekare',
+    module: 'm25',
+    brief: 'Klasserna `Monster` (skada 5), `Goblin` (skada 7) och `Dragon` (skada 30) finns i startkoden, liksom ett objekt av varje sort.\n\nLäs en rad tecken tills `x` (`m`, `g` eller `d`) och lägg till en **pekare** till rätt objekt i en `vector<Monster*>`. Loopa sedan över vectorn och summera skadan. Skriv `Antal: N` och `Skada: S`.',
+    starter: cpp`
+      #include <iostream>
+      #include <vector>
+      using namespace std;
+
+      class Monster {
+      public:
+          virtual ~Monster() = default;
+          virtual int damage() const {
+              return 5;
+          }
+      };
+
+      class Goblin : public Monster {
+      public:
+          int damage() const override {
+              return 7;
+          }
+      };
+
+      class Dragon : public Monster {
+      public:
+          int damage() const override {
+              return 30;
+          }
+      };
+
+      int main() {
+          Monster monster;
+          Goblin goblin;
+          Dragon dragon;
+          // Skriv din kod här
+
+          return 0;
+      }`,
+    stdinHint: 't.ex. g d m g x',
+    tests: [
+      { stdin: 'g d m g x', expected: 'Antal: 4\nSkada: 49' },
+      { stdin: 'x', expected: 'Antal: 0\nSkada: 0' },
+    ],
+    requires: [{ pattern: 'vector\\s*<\\s*Monster\\s*\\*\\s*>', label: 'Använder vector<Monster*>' }, MODERN.arrow],
+    hints: ['vector<Monster*> horde;', 'horde.push_back(&goblin); för g, och så vidare.', 'for (Monster* m : horde) { total += m->damage(); }'],
+    solution: cpp`
+      #include <iostream>
+      #include <vector>
+      using namespace std;
+
+      class Monster {
+      public:
+          virtual ~Monster() = default;
+          virtual int damage() const {
+              return 5;
+          }
+      };
+
+      class Goblin : public Monster {
+      public:
+          int damage() const override {
+              return 7;
+          }
+      };
+
+      class Dragon : public Monster {
+      public:
+          int damage() const override {
+              return 30;
+          }
+      };
+
+      int main() {
+          Monster monster;
+          Goblin goblin;
+          Dragon dragon;
+          vector<Monster*> horde;
+          char c;
+          cin >> c;
+          while (c != 'x') {
+              if (c == 'g') {
+                  horde.push_back(&goblin);
+              } else if (c == 'd') {
+                  horde.push_back(&dragon);
+              } else {
+                  horde.push_back(&monster);
+              }
+              cin >> c;
+          }
+          int total = 0;
+          for (Monster* m : horde) {
+              total += m->damage();
+          }
+          cout << "Antal: " << horde.size() << endl;
+          cout << "Skada: " << total << endl;
+          return 0;
+      }`,
+    tips: [{ match: 'vector\\s*<\\s*Monster\\s*>', text: 'En vector<Monster> kopierar bara Monster-delen av goblinen och draken. Använd vector<Monster*>.' }],
+  },
+  // ---------------- Kapitel 15: Modern C++ ----------------
+  {
+    id: 'q60',
+    chapter: 15,
+    title: 'Dubbel loot',
+    module: 'm26',
+    brief: 'Läs N guldbelopp till en `vector<int>`. Dubbla alla med en loop `for (auto& g : loot)`. Skriv sedan beloppen på en rad, med mellanslag emellan, och på nästa rad `Summa: S`.',
+    starter: START('', VEC),
+    stdinHint: 't.ex. 3 5 10 7',
+    tests: [
+      { stdin: '3 5 10 7', expected: '10 20 14\nSumma: 44' },
+      { stdin: '1 0', expected: '0\nSumma: 0' },
+    ],
+    requires: [{ pattern: 'for\\s*\\(\\s*auto\\s*&', label: 'Ändrar med for (auto& ...)' }],
+    hints: ['Läs in i en vector med push_back.', 'for (auto& g : loot) { g *= 2; }', 'Skriv ut med for (const auto& g : loot).'],
+    solution: cpp`
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      int main() {
+          int n;
+          cin >> n;
+          vector<int> loot;
+          for (int i = 0; i < n; i++) {
+              int g;
+              cin >> g;
+              loot.push_back(g);
+          }
+          for (auto& g : loot) {
+              g *= 2;
+          }
+          int sum = 0;
+          for (const auto& g : loot) {
+              cout << g << " ";
+              sum += g;
+          }
+          cout << endl;
+          cout << "Summa: " << sum << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q61',
+    chapter: 15,
+    title: 'Sortera fienderna',
+    module: 'm26',
+    brief: 'Läs N fiender (namn och HP). Sortera dem med `sort` och en lambda så att **lägst HP kommer först** (vid lika: namnet i bokstavsordning). Skriv `NAMN HP` för varje.',
+    starter: cpp`
+      #include <algorithm>
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      struct Enemy {
+          string name;
+          int health;
+      };
+
+      int main() {
+          // Skriv din kod här
+
+          return 0;
+      }`,
+    stdinHint: 't.ex. 3 Orc 30 Varg 12 Troll 30',
+    tests: [
+      { stdin: '3 Orc 30 Varg 12 Troll 30', expected: 'Varg 12\nOrc 30\nTroll 30' },
+      { stdin: '2 B 1 A 2', expected: 'B 1\nA 2' },
+    ],
+    requires: [MODERN.sort, MODERN.lambda],
+    hints: ['sort(enemies.begin(), enemies.end(), [](const Enemy& a, const Enemy& b) { ... });', 'Om hälsan skiljer sig: return a.health < b.health;', 'Annars: return a.name < b.name;'],
+    solution: cpp`
+      #include <algorithm>
+      #include <iostream>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      struct Enemy {
+          string name;
+          int health;
+      };
+
+      int main() {
+          int n;
+          cin >> n;
+          vector<Enemy> enemies(n);
+          for (auto& e : enemies) {
+              cin >> e.name >> e.health;
+          }
+          sort(enemies.begin(), enemies.end(), [](const Enemy& a, const Enemy& b) {
+              if (a.health != b.health) {
+                  return a.health < b.health;
+              }
+              return a.name < b.name;
+          });
+          for (const auto& e : enemies) {
+              cout << e.name << " " << e.health << endl;
+          }
+          return 0;
+      }`,
+  },
+  {
+    id: 'q62',
+    chapter: 15,
+    title: 'Horden med smarta pekare',
+    module: 'm26',
+    brief: 'Samma klasser som i "Hord via pekare" (Monster 5, Goblin 7, Dragon 30), men nu skapar du ett **nytt** objekt för varje tecken med `make_unique` och lägger det i en `vector<unique_ptr<Monster>>`.\n\nLäs tecken tills `x`. Skriv skadan för varje monster på egen rad, och till sist `Skada: S`.',
+    starter: cpp`
+      #include <iostream>
+      #include <memory>
+      #include <vector>
+      using namespace std;
+
+      class Monster {
+      public:
+          virtual ~Monster() = default;
+          virtual int damage() const {
+              return 5;
+          }
+      };
+
+      class Goblin : public Monster {
+      public:
+          int damage() const override {
+              return 7;
+          }
+      };
+
+      class Dragon : public Monster {
+      public:
+          int damage() const override {
+              return 30;
+          }
+      };
+
+      int main() {
+          // Skriv din kod här
+
+          return 0;
+      }`,
+    stdinHint: 't.ex. d g x',
+    tests: [
+      { stdin: 'd g x', expected: '30\n7\nSkada: 37' },
+      { stdin: 'm x', expected: '5\nSkada: 5' },
+    ],
+    requires: [MODERN.uniquePtr, MODERN.makeUnique, MODERN.ptrVector],
+    hints: ['vector<unique_ptr<Monster>> horde;', 'horde.push_back(make_unique<Goblin>()); för g, och så vidare.', 'for (const auto& m : horde) { cout << m->damage() << endl; ... }'],
+    solution: cpp`
+      #include <iostream>
+      #include <memory>
+      #include <vector>
+      using namespace std;
+
+      class Monster {
+      public:
+          virtual ~Monster() = default;
+          virtual int damage() const {
+              return 5;
+          }
+      };
+
+      class Goblin : public Monster {
+      public:
+          int damage() const override {
+              return 7;
+          }
+      };
+
+      class Dragon : public Monster {
+      public:
+          int damage() const override {
+              return 30;
+          }
+      };
+
+      int main() {
+          vector<unique_ptr<Monster>> horde;
+          char c;
+          cin >> c;
+          while (c != 'x') {
+              if (c == 'g') {
+                  horde.push_back(make_unique<Goblin>());
+              } else if (c == 'd') {
+                  horde.push_back(make_unique<Dragon>());
+              } else {
+                  horde.push_back(make_unique<Monster>());
+              }
+              cin >> c;
+          }
+          int total = 0;
+          for (const auto& m : horde) {
+              cout << m->damage() << endl;
+              total += m->damage();
+          }
+          cout << "Skada: " << total << endl;
+          return 0;
+      }`,
+  },
+  {
+    id: 'q63',
+    chapter: 15,
+    title: 'Slagfältsrapport',
+    module: 'm26',
+    brief: 'Läs N HP-värden och en gräns G. Använd `count_if` med lambdas för att räkna de döda (HP ≤ 0) och de starka (HP > G – fånga G i lambdan). Använd `find_if` för att hitta den första starka.\n\nSkriv `Döda: D`, `Starka: S` och `Första starka: H` (eller `Ingen stark`).',
+    starter: cpp`
+      #include <algorithm>
+      #include <iostream>
+      #include <vector>
+      using namespace std;
+
+      int main() {
+          // Skriv din kod här
+
+          return 0;
+      }`,
+    stdinHint: 't.ex. 5 30 0 12 0 50 20',
+    tests: [
+      { stdin: '5 30 0 12 0 50 20', expected: 'Döda: 2\nStarka: 2\nFörsta starka: 30' },
+      { stdin: '2 0 5 10', expected: 'Döda: 1\nStarka: 0\nIngen stark' },
+    ],
+    requires: [{ pattern: '\\bcount_if\\s*\\(', label: 'Använder count_if' }, { pattern: '\\bfind_if\\s*\\(', label: 'Använder find_if' }, MODERN.lambda],
+    hints: ['int dead = count_if(hp.begin(), hp.end(), [](int h) { return h <= 0; });', 'Fånga gränsen: [g](int h) { return h > g; }', 'auto it = find_if(...); och kontrollera it != hp.end().'],
+    solution: cpp`
+      #include <algorithm>
+      #include <iostream>
+      #include <vector>
+      using namespace std;
+
+      int main() {
+          int n;
+          cin >> n;
+          vector<int> hp(n);
+          for (auto& h : hp) {
+              cin >> h;
+          }
+          int g;
+          cin >> g;
+          int dead = count_if(hp.begin(), hp.end(), [](int h) {
+              return h <= 0;
+          });
+          int strong = count_if(hp.begin(), hp.end(), [g](int h) {
+              return h > g;
+          });
+          auto it = find_if(hp.begin(), hp.end(), [g](int h) {
+              return h > g;
+          });
+          cout << "Döda: " << dead << endl;
+          cout << "Starka: " << strong << endl;
+          if (it != hp.end()) {
+              cout << "Första starka: " << *it << endl;
+          } else {
+              cout << "Ingen stark" << endl;
+          }
           return 0;
       }`,
   },

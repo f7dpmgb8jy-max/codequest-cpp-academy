@@ -131,7 +131,11 @@ export const m22: Module = {
         'w.print();',
         '}',
       ],
-      alternatives: [],
+      alternatives: [
+        [0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 13, 15, 16],
+        [0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 11, 12, 14, 13, 15, 16],
+      ],
       expectedOutput: 'Svärd: 12',
     },
     {
@@ -580,7 +584,7 @@ export const m23: Module = {
         'cout << c.getGold() << endl;',
         '}',
       ],
-      alternatives: [],
+      alternatives: [[0, 1, 2, 5, 6, 7, 8, 9, 3, 4, 10, 11, 12, 13, 14]],
       expectedOutput: '25',
     },
     {
@@ -1066,7 +1070,7 @@ export const m24: Module = {
         'm.print();',
         '}',
       ],
-      alternatives: [],
+      alternatives: [[0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]],
       expectedOutput: 'Troll 80 12',
     },
     {

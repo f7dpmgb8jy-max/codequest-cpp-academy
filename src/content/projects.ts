@@ -4,6 +4,8 @@
 // rätt ordning, men menyer och extra text får du formulera fritt.
 import type { Project } from './types';
 import { cpp, REQ } from './helpers';
+import { OOP } from './modules/level3';
+import { MODERN } from './modules/level4';
 
 const STATUS = (hp: number, gold: number, atk: number, day: number) => `HP: ${hp}/100 | Guld: ${gold} | Attack: ${atk} | Dag: ${day}`;
 
@@ -434,6 +436,101 @@ Spelaren börjar i rum 0 med 20 HP och 0 guld. Kommandon: \`n\` \`s\` \`o\` \`v\
         ],
         requires: [{ pattern: '\\b(void|bool|int)\\s+\\w+\\s*\\([^)]*(Room|Player)[^)]*\\)\\s*\\{', label: 'Har en funktion som tar Room eller Player' }],
         hints: ['En funktion enterRoom(...) som sköter allt som händer när man går in i ett rum.', 'Låt den returnera false när spelet är slut.'],
+      },
+    ],
+  },
+  {
+    id: 'p-oop',
+    level: 4,
+    title: 'Arenan',
+    summary: 'Ett stridsspel med klasser: basklass, arv, virtual, override och en vector med pekare.',
+    prerequisites: ['klasser', 'inkapsling', 'arv', 'pekare', 'modern'],
+    spec: `
+Bygg en arena där en hjälte möter monster i tur och ordning. Använd klasser:
+
+\`\`\`cpp-norun
+class Unit {                 // basklass: name, hp, alive(), takeDamage(d), virtual attack(round)
+class Hero : public Unit     // "Hjälte", 80 HP, attack alltid 10
+class Monster : public Unit  // basklass för monstren, med virtual string type()
+class Goblin : public Monster   // typ "Goblin", attack 4
+class Orc : public Monster      // typ "Orc", attack 7
+class Dragon : public Monster   // typ "Drake", attack 15 om rundan är delbar med 3, annars 6
+\`\`\`
+
+**Indata:** antal monster N, sedan N rader \`TYP NAMN HP\` där TYP är \`g\`, \`o\` eller \`d\`. Lagra monstren i en \`vector\` med pekare, helst \`vector<unique_ptr<Monster>>\`.
+
+**Lista:** \`Arena: N monster\`, sedan \`TYP NAMN (HP HP)\` för varje monster.
+
+**Strid:** rundorna räknas från 1 och ökar med 1 varje gång hjälten slår, genom hela arenan. Hjälten slår först. HP går aldrig under 0.
+
+| Händelse | Text |
+|---|---|
+| Hjälten slår | \`Runda R: Hjälte slår NAMN (H kvar)\` |
+| Monstret lever och slår tillbaka | \`NAMN slår tillbaka: D skada (H kvar)\` (H = hjältens HP) |
+| Monstret dör | \`NAMN är besegrad!\` |
+| Hjälten dör | \`Hjälte föll mot NAMN.\` och programmet slutar |
+| Alla besegrade | \`Seger! Hjälte har H HP kvar.\` |
+`.trim(),
+    starter: cpp`
+      #include <iostream>
+      #include <memory>
+      #include <string>
+      #include <vector>
+      using namespace std;
+
+      // Skriv klasserna här
+
+      int main() {
+
+          return 0;
+      }`,
+    milestones: [
+      {
+        id: 'o1',
+        title: 'Arenans monster',
+        spec: 'Klasserna och listan över monstren.',
+        tests: [
+          { name: 'Tre monster', stdin: '3 g Gnask 20 o Brak 35 d Smaug 40', mode: 'contains', expected: 'Arena: 3 monster\nGoblin Gnask (20 HP)\nOrc Brak (35 HP)\nDrake Smaug (40 HP)' },
+          { name: 'Tom arena', stdin: '0', mode: 'contains', expected: 'Arena: 0 monster' },
+        ],
+        requires: [OOP.inherit, MODERN.ptrVector],
+        hints: ['Börja med Unit och Monster, sedan de tre monsterklasserna.', 'type() ska vara virtual i Monster och override i varje monster.', 'Skapa rätt monster med make_unique<Goblin>(name, hp) beroende på typen.'],
+      },
+      {
+        id: 'o2',
+        title: 'Hjälten slår',
+        spec: 'Hjälten slår varje monster tills det är besegrat.',
+        tests: [
+          { name: 'Två monster', stdin: '2 o Brak 15 g Gnask 5', mode: 'contains', expected: 'Runda 1: Hjälte slår Brak (5 kvar)\nRunda 2: Hjälte slår Brak (0 kvar)\nBrak är besegrad!\nRunda 3: Hjälte slår Gnask (0 kvar)\nGnask är besegrad!' },
+        ],
+        requires: [REQ.call('takeDamage')],
+        hints: ['En for-loop över monstren, och i den en while-loop så länge både hjälten och monstret lever.', 'takeDamage ska se till att HP aldrig går under 0.', 'Öka rundan efter varje slag.'],
+      },
+      {
+        id: 'o3',
+        title: 'Monstren slår tillbaka',
+        spec: 'Varje monster slår med sin egen attack. Draken slår hårt var tredje runda.',
+        tests: [
+          {
+            name: 'Hela arenan',
+            stdin: '3 g Gnask 20 o Brak 35 d Smaug 40',
+            mode: 'contains',
+            expected: 'Gnask slår tillbaka: 4 skada (76 kvar)\nBrak slår tillbaka: 7 skada (69 kvar)\nBrak slår tillbaka: 7 skada (55 kvar)\nRunda 7: Hjälte slår Smaug (30 kvar)\nSmaug slår tillbaka: 6 skada (49 kvar)\nSmaug slår tillbaka: 6 skada (43 kvar)\nSmaug slår tillbaka: 15 skada (28 kvar)\nSmaug är besegrad!',
+          },
+        ],
+        requires: [OOP.virtual, OOP.override],
+        hints: ['attack(int round) ska vara virtual i Unit och override i varje klass.', 'Anropa m->attack(round) via pekaren – då väljs rätt monsters attack.', 'Drakens attack: if (round % 3 == 0) return 15; return 6;'],
+      },
+      {
+        id: 'o4',
+        title: 'Seger eller förlust',
+        spec: 'Slutet av spelet.',
+        tests: [
+          { name: 'Seger', stdin: '3 g Gnask 20 o Brak 35 d Smaug 40', mode: 'contains', expected: 'Seger! Hjälte har 28 HP kvar.' },
+          { name: 'Förlust', stdin: '2 d Smaug 200 g Gnask 10', mode: 'contains', expected: 'Runda 9: Hjälte slår Smaug (110 kvar)\nSmaug slår tillbaka: 15 skada (0 kvar)\nHjälte föll mot Smaug.' },
+          { name: 'Ett slag', stdin: '1 g Gnask 5', mode: 'contains', expected: 'Gnask är besegrad!\nSeger! Hjälte har 80 HP kvar.' },
+        ],
+        hints: ['Kontrollera efter varje monster om hjälten fortfarande lever.', 'Skriv Hjälte föll mot NAMN. och avsluta med return 0;'],
       },
     ],
   },
