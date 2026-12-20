@@ -12,6 +12,7 @@ import { runCode, wrapProgram, type RunResult } from '../../compiler';
 import { update, useAppState } from '../../lib/store';
 import { newSeed, rng } from '../../lib/random';
 import { href } from '../../lib/router';
+import { VISUALIZATIONS } from '../../content/visualizations';
 import { classifyAnswer, classifyGrade, conceptLink, FEEDBACK_TEXT, helpLabel, similarExercise, type FeedbackKind } from '../../learning/feedback';
 import { Markdown, Inline } from '../Markdown';
 import { HighlightedCode } from '../CodeBlock';
@@ -59,6 +60,7 @@ export function ExerciseView({ ex, context, exam = false, onDone }: Props) {
   const [similar, setSimilar] = useState<string | null>(null);
   const status = s.exercises[ex.id];
   const concept = conceptLink(ex.topic);
+  const vizFor = VISUALIZATIONS.find((v) => v.topic === ex.topic);
   const hintList = [...(ex.hints ?? []), ...GENERIC_HINTS[ex.kind]].slice(0, 4);
 
   function finish(r: Result, extra?: { error?: string }) {
@@ -132,6 +134,9 @@ export function ExerciseView({ ex, context, exam = false, onDone }: Props) {
                 <span>
                   Begrepp att repetera: <a href={href(concept.href)}>{concept.label}</a>
                 </span>
+              )}
+              {vizFor && ex.kind !== 'visualize' && (
+                <a href={href(`/visualisera/${vizFor.id.slice(4)}`)}>Se det steg för steg</a>
               )}
               {similar && (
                 <a className="btn small" href={href(`/ovning/${similar}`)}>
@@ -712,7 +717,7 @@ function VizBody({ ex, submitted, onResult }: KindProps<VisualizeExercise>) {
               Nästa steg
             </button>
           )}
-          {step > 0 && !finished && (
+          {step > 0 && (
             <button className="btn" onClick={() => setStep(step - 1)}>
               Tillbaka
             </button>

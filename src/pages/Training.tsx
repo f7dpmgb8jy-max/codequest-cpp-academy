@@ -66,6 +66,11 @@ function TrainingSetup({ initial }: { initial: Topic[] }) {
         </div>
       </div>
 
+      <p className="small">
+        <a href={href('/visualisera')}>Visualiseringar</a> – stega igenom if, loopar, funktioner, scope, arrayer och vector rad för rad. ·{' '}
+        <a href={href('/profil')}>Kunskapsprofil</a>
+      </p>
+
       <div className="card">
         <span className="lbl-head">Eget träningspass</span>
         <h3 style={{ marginBottom: 0 }}>Prioriterade ämnen</h3>

@@ -3,6 +3,7 @@
 import { ALL_EXERCISES, MODULES, TOPIC_LABEL, getStaticExercise, moduleOfExercise } from '../content';
 import { GENERATORS, generatorsForTopic, makeGenerated } from '../content/generators';
 import { COURSE } from '../content/course';
+import { findVisualization } from '../content/visualizations';
 import type { Exercise, Module, Topic } from '../content/types';
 import { PRACTICAL_KINDS } from '../content/types';
 import { addDays, daysBetween, localDate, weekStart } from '../lib/dates';
@@ -11,7 +12,7 @@ import type { AppState } from '../lib/store';
 import { isDue, LEVEL_NAMES, topicLevel } from './progress';
 
 export function resolveExercise(id: string): Exercise | undefined {
-  return getStaticExercise(id) ?? makeGenerated(id);
+  return getStaticExercise(id) ?? makeGenerated(id) ?? findVisualization(id);
 }
 
 /** Ämnen som projektbeskrivningen pekar ut som svaga – prioriteras. */

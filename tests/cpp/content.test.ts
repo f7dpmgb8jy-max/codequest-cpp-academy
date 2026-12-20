@@ -16,6 +16,7 @@ import { PROJECT_SOLUTIONS } from './projectSolutions';
 import { MISSIONS, CHAPTERS } from '../../src/content/missions';
 import { DIAGNOSTIC, diagnosticChapter } from '../../src/content/diagnostic';
 import { findModule } from '../../src/content/index';
+import { VISUALIZATIONS } from '../../src/content/visualizations';
 
 afterAll(cleanup);
 
@@ -160,6 +161,21 @@ describe('generatorer', () => {
         expect(ex.generator).toBe(g.id);
         await verifyExercise(ex);
       }
+    });
+  }
+});
+
+describe('visualiseringar', () => {
+  test('13 begrepp finns', () => {
+    expect(VISUALIZATIONS.map((v) => v.id)).toHaveLength(13);
+    expect(new Set(VISUALIZATIONS.map((v) => v.id)).size).toBe(13);
+  });
+  for (const v of VISUALIZATIONS) {
+    test(`${v.id}: sista stegets utskrift = g++`, async () => {
+      await verifyExercise(v);
+      // Varje steg pekar på en rad med kod (inte en tom rad).
+      const lines = v.code.split('\n');
+      v.steps.forEach((s, i) => expect(lines[s.line - 1]?.trim(), `${v.id} steg ${i} rad ${s.line}`).toBeTruthy());
     });
   }
 });
