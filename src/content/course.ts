@@ -82,12 +82,16 @@ function buildSteps(plan: Omit<CoursePart, 'steps'>): CourseStep[] {
         used++;
       }
     }
-    for (const m of MISSIONS.filter((x) => x.module === mid)) out.push({ kind: 'mission', ref: m.id, title: m.title, topic: mod.topic });
-    // Svårare övningar varvat med de lätta som är kvar.
-    while (used < PER_MODULE && (hard.length || easy.length)) {
-      const next = hard.length && (used % 2 === 1 || !easy.length) ? hard.shift()! : easy.shift()!;
-      out.push(exerciseStep(next));
-      used++;
+    // Skriv kod-uppdrag varvade med svårare övningar och de lätta som är kvar.
+    const missions = MISSIONS.filter((x) => x.module === mid);
+    while (missions.length || (used < PER_MODULE && (hard.length || easy.length))) {
+      const m = missions.shift();
+      if (m) out.push({ kind: 'mission', ref: m.id, title: m.title, topic: mod.topic });
+      if (used < PER_MODULE && (hard.length || easy.length)) {
+        const next = hard.length && (used % 2 === 1 || !easy.length) ? hard.shift()! : easy.shift()!;
+        out.push(exerciseStep(next));
+        used++;
+      }
     }
     out.push({ kind: 'repeat', ref: plan.id, title: 'Repetition: blandat från allt hittills', topic: mod.topic });
   }
