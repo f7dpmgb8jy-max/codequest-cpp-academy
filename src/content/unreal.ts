@@ -148,7 +148,7 @@ export const UNREAL_TASKS: UnrealTask[] = [
     title: 'Health Component',
     goal: 'En återanvändbar UHealthComponent med skada, läkning och ett OnDeath-event som både spelare och fiender kan ha.',
     intro:
-      'Liv görs som en UActorComponent så att samma kod fungerar på spelaren, fiender och lådor. När livet når 0 skickas ett event (delegat) som andra kan lyssna på. Gör först övningen "Health Component i vanlig C++" i del 19.',
+      'Liv görs som en UActorComponent så att samma kod fungerar på spelaren, fiender och lådor. När livet når 0 skickas ett event (delegat) som andra kan lyssna på. Gör först övningen [Health Component i vanlig C++](#/ovning/m30-e07) – samma logik, men den kan köras och rättas här.',
     checklist: [
       'Skapa C++-klassen UHealthComponent (förälder ActorComponent).',
       'Deklarera DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnDeath) och en UPROPERTY(BlueprintAssignable) FOnDeath OnDeath.',
@@ -198,7 +198,7 @@ export const UNREAL_TASKS: UnrealTask[] = [
     title: 'Inventory Component',
     goal: 'En UInventoryComponent med en TArray av föremål som fylls när spelaren plockar upp saker.',
     intro:
-      'Föremål beskrivs med en USTRUCT (id och antal) och lagras i en TArray i en komponent. Pickups från u2 och interaktionen från u7 kan lägga saker i inventoryt. Gör först övningen "Inventory i vanlig C++" i del 19.',
+      'Föremål beskrivs med en USTRUCT (id och antal) och lagras i en TArray i en komponent. Pickups från u2 och interaktionen från u7 kan lägga saker i inventoryt. Gör först övningen [Inventory i vanlig C++](#/ovning/m30-e09) – samma logik, men den kan köras och rättas här.',
     checklist: [
       'Skapa USTRUCT(BlueprintType) FInventoryItem med UPROPERTY FName ItemId och int32 Count.',
       'Skapa UInventoryComponent med UPROPERTY(VisibleAnywhere) TArray<FInventoryItem> Items.',
