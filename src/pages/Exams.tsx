@@ -9,7 +9,7 @@ import { addXp, emptyTopic } from '../learning/progress';
 import { buildExam, resolveExercise, type ExamPlan } from '../learning/session';
 import { ExerciseView } from '../components/exercises/ExerciseView';
 
-const TYPE_LABEL: Record<ExamResult['type'], string> = { diagnostic: 'Diagnostiskt', module: 'Modulprov', weekly: 'Veckoprov', final: 'Slutprov' };
+const TYPE_LABEL: Record<ExamResult['type'], string> = { diagnostic: 'Diagnostiskt', module: 'Modulprov', weekly: 'Veckoprov', final: 'Slutprov', part: 'Delprov' };
 
 export function ExamsPage() {
   const s = useAppState();
@@ -78,7 +78,7 @@ export function ExamsPage() {
   );
 }
 
-function ExamRunner({ type, refId }: { type: ExamPlan['type']; refId: string }) {
+export function ExamRunner({ type, refId, onFinished, onRetry, backHref = '/prov' }: { type: ExamPlan['type']; refId: string; onFinished?: (r: ExamResult) => void; onRetry?: () => void; backHref?: string }) {
   const [plan] = useState(() => buildExam(type, refId, getState()));
   const [started, setStarted] = useState(false);
   const [i, setI] = useState(0);
@@ -97,12 +97,13 @@ function ExamRunner({ type, refId }: { type: ExamPlan['type']; refId: string }) 
     const knowledge = avg(k);
     const practical = p.length ? avg(p) : null;
     const score = avg(items);
-    const passed = knowledge >= 0.7 && (practical === null || practical >= 0.7);
+    // Delprov: 70 % totalt. Övriga prov: 70 % på både kunskap och kod.
+    const passed = type === 'part' ? score >= 0.7 : knowledge >= 0.7 && (practical === null || practical >= 0.7);
     const r: ExamResult = { id: Math.random().toString(36).slice(2), type, refId: plan.refId, date: localDate(), knowledge, practical, score, passed, perTopic };
     update((s) => {
-      const firstPass = passed && type === 'module' && !s.exams.some((e) => e.type === 'module' && e.refId === plan.refId && e.passed);
+      const firstPass = passed && (type === 'module' || type === 'part') && !s.exams.some((e) => e.type === type && e.refId === plan.refId && e.passed);
       s.exams.push(r);
-      if (firstPass) addXp(s, 100, `Modulprov: ${plan.title}`);
+      if (firstPass) addXp(s, 100, plan.title);
       if (type === 'diagnostic') {
         byTopic.forEach((v, t) => {
           const avgT = v.reduce((a, b) => a + b, 0) / v.length;
@@ -112,13 +113,14 @@ function ExamRunner({ type, refId }: { type: ExamPlan['type']; refId: string }) 
       }
     });
     setResult(r);
+    onFinished?.(r);
   }
 
   if (!started) {
     return (
       <div>
-        <a className="back" href={href('/prov')}>
-          ‹ Prov
+        <a className="back" href={href(backHref)}>
+          ‹ Tillbaka
         </a>
         <h1>{plan.title}</h1>
         <div className="card">
@@ -137,7 +139,9 @@ function ExamRunner({ type, refId }: { type: ExamPlan['type']; refId: string }) 
       <div>
         <h1>{plan.title} – resultat</h1>
         <div className="card">
-          <div className={`banner ${result.passed ? 'good' : 'warn'}`}>{result.passed ? 'Godkänt!' : 'Inte godkänt än – minst 70 % krävs på varje del.'}</div>
+          <div className={`banner ${result.passed ? 'good' : 'warn'}`}>
+            {result.passed ? 'Godkänt!' : type === 'part' ? `Inte godkänt än (${Math.round(result.score * 100)} %, minst 70 % krävs). Repetera ämnena nedan och försök igen.` : 'Inte godkänt än – minst 70 % krävs på varje del.'}
+          </div>
           <div className="grid">
             <div className="stat">
               <div className="v">{Math.round(result.knowledge * 100)} %</div>
@@ -158,9 +162,16 @@ function ExamRunner({ type, refId }: { type: ExamPlan['type']; refId: string }) 
               </li>
             ))}
           </ul>
-          <a className="btn primary" href={href('/prov')}>
-            Klar
-          </a>
+          <div className="row">
+            <a className="btn primary" href={href(backHref)}>
+              Klar
+            </a>
+            {!result.passed && onRetry && (
+              <button className="btn" onClick={onRetry}>
+                Nytt försök
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );

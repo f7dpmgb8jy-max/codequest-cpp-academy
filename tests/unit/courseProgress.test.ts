@@ -105,3 +105,23 @@ describe('adaptiv repetition', () => {
     expect(repetitionItems(defaultState(), 0, 7)).toHaveLength(5);
   });
 });
+
+import { buildExam } from '../../src/learning/session';
+
+describe('delprov', () => {
+  test('varje del ger ett delprov med rätt innehåll', () => {
+    COURSE.forEach((part, i) => {
+      const plan = buildExam('part', part.id, defaultState(), 11 + i);
+      expect(plan.type).toBe('part');
+      expect(plan.items.length, part.id).toBeGreaterThanOrEqual(7);
+      let own = 0;
+      for (const id of plan.items) {
+        const ex = resolveExercise(id);
+        expect(ex, id).toBeTruthy();
+        expect(ex!.kind).not.toBe('explain');
+        if (partTopics(i).slice(i === 0 ? 0 : partTopics(i - 1).length).includes(ex!.topic)) own++;
+      }
+      expect(own, part.id).toBeGreaterThanOrEqual(5);
+    });
+  });
+});

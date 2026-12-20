@@ -2,6 +2,7 @@
 // och studierapporter. Ingen AI – bara tydliga regler utifrån försök, fel, tips och repetition.
 import { ALL_EXERCISES, MODULES, TOPIC_LABEL, getStaticExercise, moduleOfExercise } from '../content';
 import { GENERATORS, generatorsForTopic, makeGenerated } from '../content/generators';
+import { COURSE } from '../content/course';
 import type { Exercise, Module, Topic } from '../content/types';
 import { PRACTICAL_KINDS } from '../content/types';
 import { addDays, daysBetween, localDate, weekStart } from '../lib/dates';
@@ -118,7 +119,7 @@ export function dailySession(s: AppState, seed = Number(localDate().replace(/-/g
 // ---------- Prov ----------
 
 export interface ExamPlan {
-  type: 'diagnostic' | 'module' | 'weekly' | 'final';
+  type: 'diagnostic' | 'module' | 'weekly' | 'final' | 'part';
   refId: string;
   title: string;
   description: string;
@@ -133,6 +134,7 @@ function sampleFrom(r: ReturnType<typeof rng>, list: Exercise[], n: number) {
 
 export function buildExam(type: ExamPlan['type'], refId: string, s: AppState, seed = newSeed()): ExamPlan {
   const r = rng(seed);
+  if (type === 'part') return buildPartExam(refId, s, r);
   if (type === 'module') {
     const m = MODULES.find((x) => x.id === refId)!;
     const k = sampleFrom(r, m.exercises.filter((e) => KNOWLEDGE_KINDS.includes(e.kind)), 6);
@@ -165,6 +167,33 @@ export function buildExam(type: ExamPlan['type'], refId: string, s: AppState, se
     ...sampleFrom(r, mods.flatMap((m) => m.exercises.filter((e) => e.kind === 'write' && e.difficulty >= 2)), 3),
   ];
   return { type, refId, title: `Slutprov nivå ${level}`, description: 'Hela nivån. Kunskap och kodning redovisas var för sig.', items };
+}
+
+/** Delprov: 6 kunskapsfrågor och 2 kodövningar ur delen, plus 2 repetitionsfrågor från tidigare delar. */
+function buildPartExam(partId: string, s: AppState, r: ReturnType<typeof rng>): ExamPlan {
+  const i = COURSE.findIndex((p) => p.id === partId);
+  const part = COURSE[i];
+  const mods = part.modules.map((id) => MODULES.find((m) => m.id === id)!);
+  const ownTopics = [...new Set(mods.map((m) => m.topic))];
+  const exs = mods.flatMap((m) => m.exercises.filter((e) => e.kind !== 'explain'));
+  const knowledge = sampleFrom(r, exs.filter((e) => KNOWLEDGE_KINDS.includes(e.kind)), 6);
+  const gens = ownTopics.flatMap((t) => generatorsForTopic(t)).filter((g) => g.make(1).kind !== 'write');
+  while (knowledge.length < 6 && gens.length) knowledge.push(`${r.pick(gens).id}~${r.int(1, 2 ** 30)}`);
+  const practicalPool = r.shuffle(exs.filter((e) => e.kind === 'write' || e.kind === 'fix' || e.kind === 'review'));
+  const practical = practicalPool.slice(0, 2 + Math.max(0, 6 - knowledge.length)).map((e) => e.id);
+  const earlier = COURSE.slice(0, i).flatMap((p) => p.modules.map((id) => MODULES.find((m) => m.id === id)!.topic));
+  const review: string[] = [];
+  for (const t of r.shuffle([...new Set(earlier)]).slice(0, 2)) {
+    const id = pickExercises(s, t, 4, { practical: false, seed: r.int(1, 2 ** 30) }).find((c) => resolveExercise(c)?.kind !== 'explain');
+    if (id) review.push(id);
+  }
+  return {
+    type: 'part',
+    refId: partId,
+    title: `Delprov ${part.number}: ${part.title}`,
+    description: 'Frågor och kod från delen, plus lite repetition. Inga tips under provet. Godkänt: minst 70 %.',
+    items: [...knowledge, ...review, ...practical],
+  };
 }
 
 // ---------- Hjälp från Claude (kopierbar prompt, inget API-anrop) ----------

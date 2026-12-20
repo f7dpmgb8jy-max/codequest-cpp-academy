@@ -71,7 +71,7 @@ export interface Note {
 
 export interface ExamResult {
   id: string;
-  type: 'diagnostic' | 'module' | 'weekly' | 'final';
+  type: 'diagnostic' | 'module' | 'weekly' | 'final' | 'part';
   refId: string; // modul-id eller nivå
   date: string;
   knowledge: number; // 0..1
