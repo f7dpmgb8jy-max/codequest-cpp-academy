@@ -4,7 +4,9 @@ import { useSyncExternalStore } from 'react';
 import type { Topic } from '../content/types';
 
 export const STORAGE_KEY = 'codequest:v1';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+/** Säkerhetskopia av sparfilen från före kursen (version 1). */
+export const BACKUP_KEY = 'codequest:v1-backup';
 
 export interface Attempt {
   at: string; // ISO-tid
@@ -137,6 +139,8 @@ export interface AppState {
   lastLocation: { path: string; title: string } | null;
   missions: Record<string, MissionState>;
   diagnosis: Diagnosis | null;
+  /** Kursen: klara steg som inte syns i andra fält (repetition, delprov, stort prov). */
+  course: { done: Record<string, string>; startedAt: string };
 }
 
 /** Självskattning från projektbeskrivningen (0–5). Används som startpunkt, inte som bevis. */
@@ -185,6 +189,7 @@ export function defaultState(): AppState {
     lastLocation: null,
     missions: {},
     diagnosis: null,
+    course: { done: {}, startedAt: new Date().toISOString() },
   };
 }
 
@@ -193,18 +198,34 @@ export function migrate(raw: unknown): AppState {
   const base = defaultState();
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<AppState>;
+  if ((r.version ?? 1) < 2) {
+    // Kursen börjar från noll: behåll bara inställningar och användarens egna filer.
+    return {
+      ...base,
+      settings: { ...base.settings, ...(r.settings ?? {}) },
+      workshop: r.workshop ?? [],
+      notes: r.notes ?? [],
+      savedCode: r.savedCode ?? {},
+    };
+  }
   return {
     ...base,
     ...r,
     version: SCHEMA_VERSION,
     settings: { ...base.settings, ...(r.settings ?? {}) },
+    course: { ...base.course, ...(r.course ?? {}) },
   } as AppState;
 }
 
 function load(): AppState {
   try {
     const txt = localStorage.getItem(STORAGE_KEY);
-    return txt ? migrate(JSON.parse(txt)) : defaultState();
+    if (!txt) return defaultState();
+    const raw = JSON.parse(txt);
+    if ((raw?.version ?? 1) < 2 && !localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, txt);
+    const migrated = migrate(raw);
+    if ((raw?.version ?? 1) < 2) localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+    return migrated;
   } catch {
     return defaultState();
   }
