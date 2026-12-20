@@ -211,7 +211,7 @@ function LearnStep({ lessonId, onNext }: { lessonId: string; onNext: () => void 
           </button>
         )}
       </div>
-      <p className="fine">Kodexemplen kan du öppna i Kodverkstaden och ändra själv.</p>
+      {/```cpp\n/.test(card.body) && <p className="fine">Kodexemplen kan du öppna i Kodverkstaden och ändra själv.</p>}
     </div>
   );
 }
@@ -342,7 +342,7 @@ function UnrealStep({ step, onNext }: { step: CourseStep; onNext: () => void }) 
       await navigator.clipboard.writeText(t!.claudePrompt);
       setCopied('Kopierat! Klistra in i Claude Code i ditt Unreal-projekt.');
     } catch {
-      setCopied('Kunde inte kopiera automatiskt – markera texten nedan och kopiera.');
+      setCopied('Kunde inte kopiera automatiskt – markera texten ovan och kopiera.');
     }
     setTimeout(() => setCopied(''), 4000);
   }

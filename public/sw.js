@@ -1,6 +1,6 @@
 // Enkel service worker: gör appen tillgänglig offline. Kompilering kräver alltid nätet
 // (anrop till andra domäner passerar orörda). Byt CACHE-namn för att tvinga fram ny cache.
-const CACHE = 'codequest-v3';
+const CACHE = 'codequest-v4';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icons/icon-192.png'])).then(() => self.skipWaiting()));

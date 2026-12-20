@@ -2,9 +2,9 @@
 
 En personlig, svenskspråkig app för att lära sig C++ inför spelutveckling i Unreal Engine – med fokus på att kunna förstå, granska och ändra kod (även kod som AI har skrivit).
 
-- **Kursen:** en väg i 10 delar från *Hej!* till structs och större program. Varje del blandar *Lär dig* (lektionen som korta kort), övningar som appen rättar själv, *Skriv kod*-uppdrag som kontrolleras med riktig kompilering, *Repetition* (5 frågor, oftare från dina svaga ämnen) och ett *Delprov* (70 %). Efter del 6 och i del 10 kommer stora prov där du bygger ett program efter en beskrivning.
+- **Kursen:** en väg i 18 delar från *Hej!* till C++ i Unreal Engine. Del 1–10: grunderna fram till structs och större program. Del 11–15: klasser, inkapsling, arv och polymorfism, pekare och modern C++. Del 16–18: Unreal-klasser, Actors och Components och Unreal i praktiken. Varje del blandar *Lär dig* (lektionen som korta kort), övningar som appen rättar själv, *Skriv kod*-uppdrag som kontrolleras med riktig kompilering, *Repetition* (5 frågor, oftare från dina svaga ämnen) och ett *Delprov* (70 %). I del 6, 9, 10 och 15 finns stora prov där du bygger ett program efter en beskrivning.
+- **Unreal-delarna:** Unreal-kod kan inte köras i appen. Den förekommer bara i frågor som rättas utan kompilering, och varje Unreal-del har ett valfritt projekt som du gör på en dator med Unreal Engine och bockar av själv, med en färdig text att klistra in i Claude Code.
 - **Mörkt och ljust läge** i retrostil (mörkt är standard), snabbväxling i menyn.
-- **Utbildning:** nivå 1 (modul 1–12 + slutprojektet *Medieval Kingdom*) och nivå 2 (modul 13–21 + projekt). Nivå 3–6 visas på kartan men är inte byggda än.
 - **Tio övningstyper:** flerval, förutse output, hitta och rätta fel, fyll i, sortera rader, skriv kod, kodanalys, loopvisualisering, förklara (självbedömning) och granskning av AI-kod. Dessutom 18 generatorer som skapar nya varianter med korrekt facit.
 - **Riktig kompilering** via Compiler Explorer (reserv: Wandbox, OnlineGDB). Koden skickas till tjänsten – det står alltid i gränssnittet.
 - **Anpassning utan AI:** nivå per ämne, repetition (1/3/7/14 dagar…), dagens pass, svårighetsanpassning, prov där kunskap och kodning redovisas var för sig.
