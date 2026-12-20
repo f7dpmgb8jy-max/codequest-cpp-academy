@@ -4,6 +4,7 @@ import { DIAGNOSTIC, diagnosticChapter, firstMissionOfChapter } from '../content
 import { update, useAppState } from '../lib/store';
 import { href, navigate } from '../lib/router';
 import { gradeCode, type GradeResult } from '../compiler/grading';
+import { classifyGrade, FEEDBACK_TEXT } from '../learning/feedback';
 import { CodeWorkbench, recordCompileErrors } from '../components/CodeWorkbench';
 import { OutputView } from '../components/OutputView';
 import { Markdown } from '../components/Markdown';
@@ -378,7 +379,8 @@ function MissionFeedback({ mission, grade, code, justDone, next, onNext }: { mis
 
   return (
     <div className="card" style={{ borderColor: 'var(--amber)' }}>
-      <h3 style={{ marginTop: 0 }}>Inte riktigt än</h3>
+      <h3 style={{ marginTop: 0 }}>Inte riktigt än – {FEEDBACK_TEXT[classifyGrade(grade)].title.toLowerCase()}</h3>
+      <p className="small fb-kind">{FEEDBACK_TEXT[classifyGrade(grade)].why}</p>
       {failed ? (
         <>
           {mission.tests.length > 1 && (

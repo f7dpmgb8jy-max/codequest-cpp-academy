@@ -10,7 +10,9 @@ import { outputTips } from '../../learning/missionTips';
 import { normalizeOutput, gradeCode, GRADE_TEXT, type GradeResult } from '../../compiler/grading';
 import { runCode, wrapProgram, type RunResult } from '../../compiler';
 import { update, useAppState } from '../../lib/store';
-import { rng } from '../../lib/random';
+import { newSeed, rng } from '../../lib/random';
+import { href } from '../../lib/router';
+import { classifyAnswer, classifyGrade, conceptLink, FEEDBACK_TEXT, helpLabel, similarExercise, type FeedbackKind } from '../../learning/feedback';
 import { Markdown, Inline } from '../Markdown';
 import { HighlightedCode } from '../CodeBlock';
 import { CodeWorkbench, recordCompileErrors } from '../CodeWorkbench';
@@ -29,6 +31,8 @@ interface Result {
   score: number;
   title: string;
   detail?: React.ReactNode;
+  /** Typ av fel, om den går att avgöra (kodrättning och förutsägelser). */
+  fb?: FeedbackKind;
 }
 
 const GENERIC_HINTS: Record<Exercise['kind'], string[]> = {
@@ -52,11 +56,14 @@ export function ExerciseView({ ex, context, exam = false, onDone }: Props) {
   const [lastCode, setLastCode] = useState<string | undefined>();
   const [lastError, setLastError] = useState<string | undefined>();
   const [copied, setCopied] = useState(false);
+  const [similar, setSimilar] = useState<string | null>(null);
   const status = s.exercises[ex.id];
+  const concept = conceptLink(ex.topic);
   const hintList = [...(ex.hints ?? []), ...GENERIC_HINTS[ex.kind]].slice(0, 4);
 
   function finish(r: Result, extra?: { error?: string }) {
     setResult(r);
+    setSimilar(r.score < 1 ? similarExercise(ex, newSeed()) : null);
     recordAttempt(ex, { score: r.score, hints, solutionViewed, context, error: extra?.error });
   }
 
@@ -104,11 +111,33 @@ export function ExerciseView({ ex, context, exam = false, onDone }: Props) {
 
       {result && (
         <div className={`feedback ${result.score === 1 ? 'good' : result.score > 0 ? 'partial' : 'bad'}`}>
-          <div className="title">{result.title}</div>
+          <div className="title">
+            {result.title}
+            {!exam && result.score === 1 && <span className={`pill ${hints || solutionViewed ? '' : 'good'}`} style={{ marginLeft: 8 }}>{helpLabel(hints, solutionViewed)}</span>}
+          </div>
+          {!exam && result.score < 1 && result.fb && result.fb !== 'ratt' && (
+            <p className="small fb-kind">
+              <strong>{FEEDBACK_TEXT[result.fb].title}.</strong> {FEEDBACK_TEXT[result.fb].why}
+            </p>
+          )}
           {result.detail}
           {!exam && ex.explanation && (result.score < 1 || ['mcq', 'predict'].includes(ex.kind)) && (
             <div className="md" style={{ marginTop: 6 }}>
               <Markdown source={ex.explanation} runnable={false} />
+            </div>
+          )}
+          {!exam && result.score < 1 && (
+            <div className="row small" style={{ marginTop: 8, alignItems: 'center' }}>
+              {concept && (
+                <span>
+                  Begrepp att repetera: <a href={href(concept.href)}>{concept.label}</a>
+                </span>
+              )}
+              {similar && (
+                <a className="btn small" href={href(`/ovning/${similar}`)}>
+                  Liknande uppgift med nya värden
+                </a>
+              )}
             </div>
           )}
         </div>
@@ -273,6 +302,7 @@ function PredictBody({ ex, submitted, onResult }: KindProps<PredictExercise>) {
             const exactWs = normalizeOutput(answer) === normalizeOutput(ex.expected);
             onResult({
               score: ok ? 1 : 0,
+              fb: ok ? 'ratt' : classifyAnswer(ex.expected, answer),
               title: ok ? (exactWs ? 'Rätt!' : 'Rätt (bortsett från mellanslag).') : 'Inte riktigt.',
               detail: (
                 <>
@@ -491,7 +521,7 @@ function CodeTask({ ex, exam, onResult, onCode, startCode, label }: KindProps<Wr
     const err = g.status === 'compile' ? g.firstRun?.compilerOutput : g.outcomes.find((o) => !o.passed)?.detail;
     onCode(code, err);
     if (g.status === 'service') return; // tjänstefel räknas inte som försök
-    onResult({ score: g.score, title: GRADE_TEXT[g.status] + (g.status === 'partial' ? ` (${Math.round(g.score * 100)} %)` : ''), detail: <GradeView g={g} code={exam ? undefined : code} /> }, { error: g.status === 'compile' ? 'compile' : undefined });
+    onResult({ score: g.score, fb: classifyGrade(g), title: GRADE_TEXT[g.status] + (g.status === 'partial' ? ` (${Math.round(g.score * 100)} %)` : ''), detail: <GradeView g={g} code={exam ? undefined : code} /> }, { error: g.status === 'compile' ? 'compile' : undefined });
   }
   return (
     <div>
