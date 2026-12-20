@@ -208,7 +208,9 @@ describe('sparade framsteg', () => {
     expect(m.savedCode['m05-e03']).toBe('int main(){ return 0; }');
     expect(m.attempts).toHaveLength(1);
     expect(m.workshop[0].name).toBe('spel.cpp');
-    expect(m.course).toEqual(defaultState().course);
+    expect(m.course.done).toEqual({});
+    expect(m.course.checks).toEqual({});
+    expect(typeof m.course.startedAt).toBe('string');
   });
   test('export och import ger tillbaka samma framsteg', () => {
     const back = importJson(exportJson());
