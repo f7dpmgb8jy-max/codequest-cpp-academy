@@ -6,7 +6,7 @@ import { findModule } from './index';
 import { MISSIONS } from './missions';
 import type { Exercise, ExerciseKind, Topic } from './types';
 
-export type StepKind = 'learn' | 'exercise' | 'mission' | 'repeat' | 'exam' | 'project';
+export type StepKind = 'learn' | 'exercise' | 'mission' | 'repeat' | 'exam' | 'project' | 'unreal';
 
 export interface CourseStep {
   id: string;
@@ -34,6 +34,7 @@ export const STEP_LABEL: Record<StepKind, string> = {
   repeat: 'Repetition',
   exam: 'Delprov',
   project: 'Stort prov',
+  unreal: 'I Unreal (valfritt)',
 };
 
 const PLAN: Omit<CoursePart, 'steps'>[] = [

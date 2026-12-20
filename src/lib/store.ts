@@ -140,7 +140,7 @@ export interface AppState {
   missions: Record<string, MissionState>;
   diagnosis: Diagnosis | null;
   /** Kursen: klara steg som inte syns i andra fält (repetition, delprov, stort prov). */
-  course: { done: Record<string, string>; startedAt: string };
+  course: { done: Record<string, string>; startedAt: string; checks: Record<string, number[]> };
 }
 
 /** Självskattning från projektbeskrivningen (0–5). Används som startpunkt, inte som bevis. */
@@ -189,7 +189,7 @@ export function defaultState(): AppState {
     lastLocation: null,
     missions: {},
     diagnosis: null,
-    course: { done: {}, startedAt: new Date().toISOString() },
+    course: { done: {}, startedAt: new Date().toISOString(), checks: {} },
   };
 }
 

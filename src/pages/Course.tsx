@@ -10,7 +10,9 @@ import { href, navigate } from '../lib/router';
 import { newSeed } from '../lib/random';
 import { completeLesson, LEVEL_NAMES } from '../learning/progress';
 import { currentLevel, resolveExercise } from '../learning/session';
-import { markStepDone, nextStep, partProgress, repetitionItems, stepDone } from '../learning/course';
+import { isOptional, markStepDone, nextStep, partProgress, repetitionItems, stepDone, toggleCheck } from '../learning/course';
+import { findUnrealTask } from '../content/unreal';
+import { CodeBlock } from '../components/CodeBlock';
 import { Markdown } from '../components/Markdown';
 import { ContinueCard, PartRows, STEP_ICON } from '../components/CourseOverview';
 import { ExerciseView } from '../components/exercises/ExerciseView';
@@ -49,7 +51,7 @@ export function PartPage({ id }: { id: string }) {
   const part = findPart(id);
   if (!part) return <p>Delen finns inte.</p>;
   const pr = partProgress(s, part);
-  const firstOpen = part.steps.find((st) => !stepDone(s, st));
+  const firstOpen = part.steps.find((st) => !isOptional(st) && !stepDone(s, st));
   return (
     <div>
       <a className="back" href={href('/kurs')}>
@@ -154,6 +156,8 @@ function StepBody({ part, step, onNext }: { part: CoursePart; step: CourseStep; 
       return <ExamStep part={part} step={step} onNext={onNext} />;
     case 'project':
       return <ProjectStep part={part} step={step} onNext={onNext} />;
+    case 'unreal':
+      return <UnrealStep step={step} onNext={onNext} />;
   }
 }
 
@@ -320,6 +324,89 @@ function ProjectStep({ part, step, onNext }: { part: CoursePart; step: CourseSte
         )}
       </div>
       <ProjectDetail p={p} backHref={`/kurs/${part.id}`} hideReadiness />
+    </div>
+  );
+}
+
+/** Valfritt projekt i Unreal Engine. Appen kan inte kontrollera det, så användaren bockar av själv. */
+function UnrealStep({ step, onNext }: { step: CourseStep; onNext: () => void }) {
+  const s = useAppState();
+  const [copied, setCopied] = useState('');
+  const t = findUnrealTask(step.ref);
+  if (!t) return <p>Uppgiften saknas.</p>;
+  const checked = s.course.checks[step.id] ?? [];
+  const all = t.checklist.every((_, i) => checked.includes(i));
+  const done = stepDone(s, step);
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(t!.claudePrompt);
+      setCopied('Kopierat! Klistra in i Claude Code i ditt Unreal-projekt.');
+    } catch {
+      setCopied('Kunde inte kopiera automatiskt – markera texten nedan och kopiera.');
+    }
+    setTimeout(() => setCopied(''), 4000);
+  }
+  return (
+    <div>
+      <h1 style={{ marginBottom: 4 }}>{t.title}</h1>
+      <div className="banner info">Görs på en dator med Unreal Engine – appen kan inte kontrollera det. Steget är valfritt: du kan hoppa vidare och komma tillbaka senare.</div>
+      <div className="card">
+        <span className="lbl-head">Mål</span>
+        <p style={{ marginTop: 0 }}>{t.goal}</p>
+        <div className="md">
+          <Markdown source={t.intro} />
+        </div>
+      </div>
+      {t.example && (
+        <div className="card">
+          <span className="lbl-head">Exempel (körs i Unreal, inte här)</span>
+          <CodeBlock code={t.example} runnable={false} />
+        </div>
+      )}
+      <div className="card">
+        <span className="lbl-head">Checklista</span>
+        {t.checklist.map((c, i) => (
+          <label key={i} className="row small" style={{ margin: '8px 0', alignItems: 'flex-start', flexWrap: 'nowrap' }}>
+            <input type="checkbox" style={{ width: 'auto', marginTop: 3 }} checked={checked.includes(i)} onChange={() => toggleCheck(step.id, i)} />
+            <span>{c}</span>
+          </label>
+        ))}
+        <p className="fine">
+          {checked.length} av {t.checklist.length} avbockade.
+        </p>
+      </div>
+      <div className="card">
+        <span className="lbl-head">Fastnar du? Fråga Claude Code</span>
+        <p className="small" style={{ marginTop: 0 }}>
+          Kopiera texten och klistra in den i Claude Code i ditt Unreal-projekt. Läs sedan koden rad för rad – du ska förstå allt innan du kör det.
+        </p>
+        <pre className="small" style={{ whiteSpace: 'pre-wrap' }}>
+          <code>{t.claudePrompt}</code>
+        </pre>
+        <button className="btn" onClick={copyPrompt}>
+          Kopiera till Claude Code
+        </button>
+        {copied && <p className="fine">{copied}</p>}
+      </div>
+      <div className="row">
+        {done ? (
+          <>
+            <div className="banner good">Klart!</div>
+            <button className="btn primary" onClick={onNext}>
+              Nästa steg ›
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="btn primary" disabled={!all} onClick={() => markStepDone(step.id)}>
+              {all ? 'Klar' : 'Bocka av alla punkter först'}
+            </button>
+            <button className="btn" onClick={onNext}>
+              Hoppa över ›
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

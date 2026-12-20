@@ -10,9 +10,9 @@ import { m17, m18, m19, m20, m21 } from './modules/level2b';
 export const LEVELS: Level[] = [
   { number: 1, title: 'C++ Fundamentals', subtitle: 'Nivå 1', available: true, description: 'Programmets grunder: variabler, villkor, loopar och hur delarna samverkar.' },
   { number: 2, title: 'Independent C++ Programmer', subtitle: 'Nivå 2', available: true, description: 'Funktioner, scope, switch, arrays, vectors, strings, structs, felsökning och större projekt.' },
-  { number: 3, title: 'Objektorienterad programmering', subtitle: 'Nivå 3', available: false, description: 'Klasser, konstruktorer, inkapsling, arv och polymorfism – grunden för Unreals klasser.' },
-  { number: 4, title: 'Modern C++', subtitle: 'Nivå 4', available: false, description: 'Smarta pekare, referenser på djupet, templates, lambdas och standardbibliotekets algoritmer.' },
-  { number: 5, title: 'Unreal Engine C++', subtitle: 'Nivå 5', available: false, description: 'UCLASS, UPROPERTY, Actors, Components, Gameplay Framework och samspelet med Blueprints.' },
+  { number: 3, title: 'Objektorienterad programmering', subtitle: 'Nivå 3', available: true, description: 'Klasser, konstruktorer, inkapsling, arv och polymorfism – grunden för Unreals klasser.' },
+  { number: 4, title: 'Modern C++', subtitle: 'Nivå 4', available: true, description: 'Smarta pekare, referenser på djupet, templates, lambdas och standardbibliotekets algoritmer.' },
+  { number: 5, title: 'Unreal Engine C++', subtitle: 'Nivå 5', available: true, description: 'UCLASS, UPROPERTY, Actors, Components, Gameplay Framework och samspelet med Blueprints.' },
   { number: 6, title: 'AI-assisterad spelutveckling', subtitle: 'Nivå 6', available: false, description: 'Arbeta med Claude Code i större spelprojekt: specificera, granska, felsöka och refaktorera.' },
 ];
 
@@ -41,6 +41,14 @@ export const TOPIC_LABEL: Record<Topic, string> = {
   strings: 'Strings',
   structs: 'Structs',
   debugging: 'Debugging och granskning',
+  klasser: 'Klasser och objekt',
+  inkapsling: 'Konstruktorer och inkapsling',
+  arv: 'Arv och polymorfism',
+  pekare: 'Referenser och pekare',
+  modern: 'Modern C++',
+  unreal: 'Unreal-klasser',
+  actors: 'Actors och Components',
+  unrealpraktik: 'Unreal i praktiken',
 };
 
 export const ALL_EXERCISES: Exercise[] = MODULES.flatMap((m) => m.exercises);

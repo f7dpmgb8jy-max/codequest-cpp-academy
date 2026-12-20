@@ -129,3 +129,58 @@ describe('delprov', () => {
     });
   });
 });
+
+import { toggled } from '../../src/learning/course';
+import { UNREAL_TASKS, findUnrealTask } from '../../src/content/unreal';
+
+describe('Unreal-checklistor', () => {
+  test('äldre v2-sparfil får tomma bockar', () => {
+    const s = migrate({ ...defaultState(), course: { done: {}, startedAt: 'x' } });
+    expect(s.course.checks).toEqual({});
+  });
+  test('toggled lägger till och tar bort', () => {
+    expect(toggled([], 2)).toEqual([2]);
+    expect(toggled([0, 2], 2)).toEqual([0]);
+    expect(toggled([3], 1)).toEqual([1, 3]);
+  });
+  test('uppgifterna har checklista och Claude-text', () => {
+    expect(UNREAL_TASKS.length).toBeGreaterThanOrEqual(4);
+    for (const t of UNREAL_TASKS) {
+      expect(t.checklist.length, t.id).toBeGreaterThanOrEqual(3);
+      expect(t.claudePrompt.length, t.id).toBeGreaterThan(20);
+      expect(findUnrealTask(t.id)).toBe(t);
+    }
+  });
+});
+
+import { isOptional } from '../../src/learning/course';
+import type { AppState } from '../../src/lib/store';
+
+/** Markerar alla obligatoriska steg som klara på det sätt stepDone läser dem. */
+function completeRequired(s: AppState): void {
+  for (const part of COURSE) {
+    for (const st of part.steps) {
+      if (isOptional(st)) continue;
+      if (st.kind === 'learn') s.lessonsDone[st.ref] = new Date().toISOString();
+      else if (st.kind === 'exercise') s.exercises[st.ref] = { ...(s.exercises[st.ref] ?? {}), tries: 1 } as AppState['exercises'][string];
+      else if (st.kind === 'mission') s.missions[st.ref] = { ...(s.missions[st.ref] ?? {}), done: new Date().toISOString() } as AppState['missions'][string];
+      else s.course.done[st.id] = new Date().toISOString();
+    }
+  }
+}
+
+describe('valfria Unreal-steg', () => {
+  test('bara unreal-steg är valfria', () => {
+    expect(isOptional({ id: 'x-1', kind: 'unreal', ref: 'u1', title: '' })).toBe(true);
+    expect(isOptional({ id: 'x-2', kind: 'exam', ref: 'd1', title: '' })).toBe(false);
+  });
+  test('valfria steg stoppar inte "fortsätt" och räknas inte i delens framsteg', () => {
+    const s = defaultState();
+    completeRequired(s);
+    expect(nextStep(s)).toBeNull();
+    for (const part of COURSE) {
+      const p = partProgress(s, part);
+      expect(p.done).toBe(p.total);
+    }
+  });
+});

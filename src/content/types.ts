@@ -22,7 +22,15 @@ export type Topic =
   | 'vectors'
   | 'strings'
   | 'structs'
-  | 'debugging';
+  | 'debugging'
+  | 'klasser'
+  | 'inkapsling'
+  | 'arv'
+  | 'pekare'
+  | 'modern'
+  | 'unreal'
+  | 'actors'
+  | 'unrealpraktik';
 
 export type Difficulty = 1 | 2 | 3 | 4 | 5;
 

@@ -1,6 +1,7 @@
 // Framsteg i kursen. Ett steg räknas som klart så här:
 // lektion = läst, övning = besvarad minst en gång, uppdrag = godkänt,
-// repetition/delprov/stort prov = sparat i state.course.done.
+// repetition/delprov/stort prov/Unreal-projekt = sparat i state.course.done.
+// Unreal-projekten är valfria: de hoppas över av "Fortsätt" och räknas inte i delens framsteg.
 import { COURSE, partTopics, type CoursePart, type CourseStep } from '../content/course';
 import type { Topic } from '../content/types';
 import { update, type AppState } from '../lib/store';
@@ -21,16 +22,21 @@ export function stepDone(s: AppState, step: CourseStep): boolean {
   }
 }
 
+export function isOptional(step: CourseStep): boolean {
+  return step.kind === 'unreal';
+}
+
 export function nextStep(s: AppState): { part: CoursePart; step: CourseStep; index: number } | null {
   for (const part of COURSE) {
-    const index = part.steps.findIndex((st) => !stepDone(s, st));
+    const index = part.steps.findIndex((st) => !isOptional(st) && !stepDone(s, st));
     if (index !== -1) return { part, step: part.steps[index], index };
   }
   return null;
 }
 
 export function partProgress(s: AppState, part: CoursePart): { done: number; total: number } {
-  return { done: part.steps.filter((st) => stepDone(s, st)).length, total: part.steps.length };
+  const required = part.steps.filter((st) => !isOptional(st));
+  return { done: required.filter((st) => stepDone(s, st)).length, total: required.length };
 }
 
 export function markStepDone(stepId: string): void {
@@ -67,4 +73,15 @@ export function repetitionItems(s: AppState, partIndex: number, seed: number, n 
     if (id) out.push(id);
   }
   return out;
+}
+
+/** Ny lista med index i växlat (sorterad). */
+export function toggled(list: number[], index: number): number[] {
+  return list.includes(index) ? list.filter((x) => x !== index) : [...list, index].sort((a, b) => a - b);
+}
+
+export function toggleCheck(stepId: string, index: number): void {
+  update((s) => {
+    s.course.checks[stepId] = toggled(s.course.checks[stepId] ?? [], index);
+  });
 }

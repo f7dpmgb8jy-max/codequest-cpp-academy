@@ -6,7 +6,7 @@ import { nextStep, partProgress, stepDone } from '../learning/course';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export const STEP_ICON: Record<StepKind, string> = { learn: '▤', exercise: '?', mission: '{}', repeat: '↻', exam: '✓', project: '⚑' };
+export const STEP_ICON: Record<StepKind, string> = { learn: '▤', exercise: '?', mission: '{}', repeat: '↻', exam: '✓', project: '⚑', unreal: '◆' };
 
 export function ContinueCard() {
   const s = useAppState();
