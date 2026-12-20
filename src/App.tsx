@@ -11,12 +11,15 @@ import { ProjectsPage } from './pages/Projects';
 import { NotesPage } from './pages/Notes';
 import { ReferencePage } from './pages/Reference';
 import { SettingsPage } from './pages/Settings';
+import { MissionsPage, MissionPage, DiagnosticPage } from './pages/Missions';
+import { ThemeToggle } from './components/ThemeToggle';
 
-const NAV = [
+const NAV: { path: string; label: string; short?: string; ico: string; tab: boolean }[] = [
   { path: '/', label: 'Hem', ico: '⌂', tab: true },
-  { path: '/utbildning', label: 'Utbildning', ico: '▤', tab: true },
-  { path: '/traning', label: 'Träning', ico: '◎', tab: true },
-  { path: '/kod', label: 'Kodverkstad', ico: '{}', tab: true },
+  { path: '/uppdrag', label: 'Uppdrag', ico: '▶', tab: true },
+  { path: '/utbildning', label: 'Lektioner', short: 'Lär', ico: '▤', tab: true },
+  { path: '/kod', label: 'Kodverkstad', short: 'Kod', ico: '{}', tab: true },
+  { path: '/traning', label: 'Träning', ico: '◎', tab: false },
   { path: '/prov', label: 'Prov', ico: '✓', tab: false },
   { path: '/projekt', label: 'Projekt', ico: '⚑', tab: false },
   { path: '/anteckningar', label: 'Mina anteckningar', ico: '✎', tab: false },
@@ -34,7 +37,10 @@ function section(path: string): string {
 function MorePage() {
   return (
     <div>
-      <h1>Mer</h1>
+      <div className="spread">
+        <h1>Mer</h1>
+        <ThemeToggle />
+      </div>
       <ul className="list card">
         {NAV.filter((n) => !n.tab).map((n) => (
           <li key={n.path}>
@@ -67,6 +73,9 @@ export function App() {
   switch (parts[0]) {
     case undefined:
       page = <HomePage />;
+      break;
+    case 'uppdrag':
+      page = parts[1] === 'test' ? <DiagnosticPage /> : parts[1] ? <MissionPage id={parts[1]} /> : <MissionsPage />;
       break;
     case 'pass':
       page = <DailyPage />;
@@ -121,6 +130,7 @@ export function App() {
             {n.ico} {n.label}
           </a>
         ))}
+        <ThemeToggle withLabel />
       </nav>
       <main className="main">
         {saveErr && <div className="banner bad">Kunde inte spara: {saveErr}. Exportera dina framsteg under Inställningar.</div>}
@@ -130,7 +140,7 @@ export function App() {
         {NAV.filter((n) => n.tab).map((n) => (
           <a key={n.path} href={href(n.path)} className={(n.path === '/mer' ? moreActive : sec === n.path) ? 'active' : ''}>
             <span className="ico">{n.ico}</span>
-            {n.label}
+            {n.short ?? n.label}
           </a>
         ))}
       </nav>

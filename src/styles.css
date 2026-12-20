@@ -393,3 +393,20 @@ h3 { font-size: 0.95rem; }
 .big-cta { display: block; text-decoration: none; color: var(--ink); }
 .big-cta .card { border-color: var(--accent); }
 .kbd { font-family: var(--head); font-size: 0.75rem; border: 1px solid var(--line); padding: 0 4px; border-radius: 2px; }
+
+/* Uppdrag: genomgång, diff och starttest */
+.lbl-head { display: block; font-family: var(--head); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 4px; }
+.diff-grid { display: grid; gap: 8px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .diff-grid { grid-template-columns: 1fr 1fr; } }
+.diff-grid .term { margin: 4px 0; }
+.diff-line { min-height: 1.3em; padding: 0 4px; margin: 0 -4px; }
+.diff-line.miss { background: var(--good-soft); }
+.option-list { display: grid; gap: 8px; margin-top: 12px; }
+.option-list .option { justify-content: flex-start; text-align: left; }
+.option-list .option pre { margin: 0; font-family: var(--mono); font-size: 0.9rem; white-space: pre-wrap; }
+.theme-toggle { min-width: 44px; }
+.steps { padding-left: 1.2em; margin: 6px 0 10px; }
+.steps li { margin: 3px 0; }
+.nav-theme { margin-top: auto; text-align: left; background: none; border: 1px dashed var(--line); border-radius: var(--radius-sm); padding: 8px 10px; color: var(--ink-3); font-family: var(--head); font-size: 0.85rem; cursor: pointer; }
+.nav-theme:hover { color: var(--ink); }
+pre code { padding: 0; background: none; border: 0; border-radius: 0; font-size: inherit; }

@@ -86,6 +86,24 @@ export interface ProjectState {
   completedAt?: string;
 }
 
+export interface MissionState {
+  /** Tidpunkt när uppdraget klarades första gången. */
+  done?: string;
+  tries: number;
+  hints: number;
+  solutionViewed: boolean;
+  /** Klarat utan att ha visat lösningen. */
+  independent?: boolean;
+}
+
+export interface Diagnosis {
+  at: string;
+  /** Valt alternativ per fråga, null = vet inte. */
+  answers: (number | null)[];
+  chapter: number;
+  startMission: string;
+}
+
 export interface Settings {
   theme: 'auto' | 'light' | 'dark';
   fontSize: number;
@@ -117,6 +135,8 @@ export interface AppState {
   errorStats: Record<string, number>;
   milestones: Record<string, string>;
   lastLocation: { path: string; title: string } | null;
+  missions: Record<string, MissionState>;
+  diagnosis: Diagnosis | null;
 }
 
 /** Självskattning från projektbeskrivningen (0–5). Används som startpunkt, inte som bevis. */
@@ -163,6 +183,8 @@ export function defaultState(): AppState {
     errorStats: {},
     milestones: {},
     lastLocation: null,
+    missions: {},
+    diagnosis: null,
   };
 }
 

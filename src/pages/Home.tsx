@@ -6,6 +6,8 @@ import { addDays, formatMinutes, localDate, weekStart } from '../lib/dates';
 import { LEVEL_NAMES, titleFor } from '../learning/progress';
 import { currentLevel, dailySession, nextLesson, resolveExercise, weakTopics, type SessionItem } from '../learning/session';
 import { ExerciseView } from '../components/exercises/ExerciseView';
+import { CHAPTERS, MISSIONS } from '../content/missions';
+import { missionsDone, nextMission } from '../learning/missions';
 
 export function useStudyStats() {
   const s = useAppState();
@@ -34,54 +36,111 @@ export function HomePage() {
   const isNew = s.attempts.length === 0 && Object.keys(s.lessonsDone).length === 0;
   const weekGoalSec = goalDay * s.settings.daysPerWeek;
 
+  const nm = nextMission(s);
+  const mDone = missionsDone(s);
+  const freshMissions = mDone === 0 && !s.diagnosis;
+
   return (
     <div>
-      <h1>Hej!</h1>
-      <p className="muted">
-        {t.current.title} · {s.xp} XP{t.next ? ` · ${t.next.xp - s.xp} XP till ${t.next.title}` : ''}
+      <div className="spread">
+        <h1 style={{ marginBottom: 4 }}>Hej!</h1>
+        <span className="muted small">
+          {t.current.title} · {s.xp} XP
+        </span>
+      </div>
+      <p className="muted small" style={{ marginTop: 0 }}>
+        {formatMinutes(todaySec)} av {s.settings.dailyMinutes} min idag{t.next ? ` · ${t.next.xp - s.xp} XP till ${t.next.title}` : ''}
       </p>
+      <div className="bar good" style={{ marginBottom: 12 }}>
+        <span style={{ width: `${Math.min(100, (todaySec / goalDay) * 100)}%` }} />
+      </div>
 
-      {isNew && (
-        <div className="card">
-          <h2>Kom igång</h2>
-          <p>Gör gärna det diagnostiska provet först. Det tar ungefär 15 minuter och gör att träningen anpassas efter vad du faktiskt kan – din självskattning används bara som startpunkt.</p>
+      {freshMissions ? (
+        <div className="card" style={{ borderColor: 'var(--accent)' }}>
+          <span className="lbl-head">Välkommen</span>
+          <h2 style={{ marginTop: 0 }}>Så funkar det</h2>
+          <ol className="small steps">
+            <li>Du får ett uppdrag: vad programmet ska skriva ut.</li>
+            <li>Du skriver koden och trycker <span className="kbd">Kontrollera</span>.</li>
+            <li>Blir det fel visar appen skillnaden och ger tips. Försök igen – det är inget prov.</li>
+          </ol>
+          <p className="small">Gör ett kort starttest (8 frågor) så föreslår appen var du ska börja – eller börja direkt med första uppdraget.</p>
           <div className="row">
-            <a className="btn primary" href={href('/prov?start=diagnostic')}>
-              Diagnostiskt prov
+            <a className="btn primary" href={href('/uppdrag/test')}>
+              Gör starttestet
             </a>
-            <a className="btn" href={href('/lektion/m01-l1')}>
-              Börja med första lektionen
+            <a className="btn" href={href('/uppdrag/q01')}>
+              Börja med "Hej!"
             </a>
           </div>
         </div>
+      ) : nm ? (
+        <a className="big-cta" href={href(`/uppdrag/${nm.id}`)}>
+          <div className="card">
+            <span className="lbl-head">Nästa uppdrag · {mDone} av {MISSIONS.length} klara</span>
+            <h2 style={{ margin: '0 0 4px' }}>{nm.title}</h2>
+            <p className="muted small" style={{ margin: 0 }}>
+              Kapitel {nm.chapter}: {CHAPTERS[nm.chapter - 1].title}
+            </p>
+            <span className="btn primary" style={{ marginTop: 10 }}>
+              Fortsätt ▶
+            </span>
+          </div>
+        </a>
+      ) : (
+        <div className="banner good">Alla uppdrag är klara! Fortsätt med projekten eller dagens pass.</div>
+      )}
+
+      {isNew && !freshMissions && (
+        <p className="small muted">Tips: lektionerna under Lär förklarar varje ämne om du vill läsa först.</p>
       )}
 
       <div className="card">
         <div className="spread">
-          <h2 style={{ margin: 0 }}>Dagens pass</h2>
-          <span className="muted small">
-            {formatMinutes(todaySec)} av {s.settings.dailyMinutes} min
-          </span>
+          <h2 style={{ margin: 0 }}>Fler sätt att öva</h2>
         </div>
-        <div className="bar good" style={{ margin: '10px 0' }}>
-          <span style={{ width: `${Math.min(100, (todaySec / goalDay) * 100)}%` }} />
-        </div>
-        <p className="small muted">Repetition, ett svagt område, nytt innehåll, kod och ett kort quiz – valt efter dina resultat.</p>
-        <div className="row">
-          <a className="btn primary" href={href('/pass')}>
-            Starta dagens pass
-          </a>
+        <ul className="list">
+          <li>
+            <a className="list-link" href={href('/pass')}>
+              <span>
+                <strong>Dagens pass</strong>
+                <br />
+                <span className="small muted">Repetition, svaga områden, nytt och kod – valt efter dina resultat.</span>
+              </span>
+              <span className="muted">›</span>
+            </a>
+          </li>
           {next && (
-            <a className="btn" href={href(`/lektion/${next.lesson.id}`)}>
-              Nästa lektion: {next.lesson.title}
-            </a>
+            <li>
+              <a className="list-link" href={href(`/lektion/${next.lesson.id}`)}>
+                <span>
+                  <strong>Nästa lektion</strong>
+                  <br />
+                  <span className="small muted">{next.lesson.title}</span>
+                </span>
+                <span className="muted">›</span>
+              </a>
+            </li>
           )}
+          <li>
+            <a className="list-link" href={href('/traning')}>
+              <span>
+                <strong>Träning</strong>
+                <br />
+                <span className="small muted">Nya övningar inom ett valfritt ämne.</span>
+              </span>
+              <span className="muted">›</span>
+            </a>
+          </li>
           {s.lastLocation && (
-            <a className="btn ghost" href={href(s.lastLocation.path)}>
-              Fortsätt där du var ({s.lastLocation.title})
-            </a>
+            <li>
+              <a className="list-link" href={href(s.lastLocation.path)}>
+                <span>Fortsätt där du var ({s.lastLocation.title})</span>
+                <span className="muted">›</span>
+              </a>
+            </li>
           )}
-        </div>
+        </ul>
       </div>
 
       <div className="grid">
@@ -106,6 +165,10 @@ export function HomePage() {
         <div className="stat">
           <div className="v">{solved}</div>
           <div className="l">övningar lösta</div>
+        </div>
+        <div className="stat">
+          <div className="v">{mDone}</div>
+          <div className="l">uppdrag klara</div>
         </div>
         {s.settings.showStreak && (
           <div className="stat">

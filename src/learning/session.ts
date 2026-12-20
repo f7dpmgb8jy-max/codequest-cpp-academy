@@ -199,6 +199,7 @@ export function studyReport(s: AppState): string {
     `- Total studietid: ${(total / 3600).toFixed(1)} h (denna vecka ${Math.round(weekSec / 60)} min)`,
     `- Lektioner klara: ${Object.keys(s.lessonsDone).length}`,
     `- Övningar lösta: ${Object.values(s.exercises).filter((e) => e.solved).length}`,
+    `- Uppdrag klara: ${Object.values(s.missions ?? {}).filter((m) => m.done).length} (varav ${Object.values(s.missions ?? {}).filter((m) => m.done && m.independent).length} utan att visa lösningen)`,
     `- XP: ${s.xp}`,
     '',
     '## Nivå per ämne',

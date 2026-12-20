@@ -75,7 +75,7 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
         />
       </details>
       <div className="toolbar">
-        <button className="btn primary" onClick={run} disabled={running}>
+        <button className={actions ? 'btn' : 'btn primary'} onClick={run} disabled={running}>
           {running ? 'Kör…' : 'Kör ▶'}
         </button>
         {actions}

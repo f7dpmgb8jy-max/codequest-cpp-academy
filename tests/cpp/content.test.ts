@@ -14,6 +14,7 @@ import type { Exercise, TestCase } from '../../src/content/types';
 import { runLocal, cleanup } from './harness';
 import { PROJECT_SOLUTIONS } from './projectSolutions';
 import { MISSIONS, CHAPTERS } from '../../src/content/missions';
+import { DIAGNOSTIC, diagnosticChapter } from '../../src/content/diagnostic';
 import { findModule } from '../../src/content/index';
 
 afterAll(cleanup);
@@ -228,4 +229,21 @@ describe('uppdrag', () => {
       expect(await failsSomeTest(m.starter, m.tests, m.requires as never), `${m.id} startkod är redan rätt`).toBe(true);
     });
   }
+});
+
+describe('diagnostest', () => {
+  DIAGNOSTIC.forEach((q, i) => {
+    test(`fråga ${i + 1} ${q.area}`, async () => {
+      const r = await runLocal(wrapProgram(q.code), '');
+      expect(r.compileErrors).toBe('');
+      expect(normalizeOutput(r.stdout)).toBe(normalizeOutput(q.options[q.answer]));
+      expect(new Set(q.options.map(normalizeOutput)).size, 'unika alternativ').toBe(q.options.length);
+      expect(CHAPTERS.some((c) => c.number === q.chapter)).toBe(true);
+    });
+  });
+  test('startkapitel', () => {
+    expect(diagnosticChapter([])).toBe(1);
+    expect(diagnosticChapter(DIAGNOSTIC.map((q) => q.answer))).toBe(10);
+    expect(diagnosticChapter([0, 0, 0, null])).toBe(4);
+  });
 });
