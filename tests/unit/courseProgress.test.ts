@@ -64,3 +64,44 @@ describe('framsteg i kursen', () => {
     expect(nextStep(s)).toBeNull();
   });
 });
+
+import { repetitionItems } from '../../src/learning/course';
+import { partTopics } from '../../src/content/course';
+import { resolveExercise } from '../../src/learning/session';
+import { emptyTopic } from '../../src/learning/progress';
+
+describe('adaptiv repetition', () => {
+  test('5 unika frågor som går att lösa upp, utan självbedömning, från rätt ämnen', () => {
+    const s = defaultState();
+    for (let seed = 1; seed < 40; seed++) {
+      const ids = repetitionItems(s, 4, seed);
+      expect(ids).toHaveLength(5);
+      expect(new Set(ids).size).toBe(5);
+      for (const id of ids) {
+        const ex = resolveExercise(id);
+        expect(ex, id).toBeTruthy();
+        expect(ex!.kind).not.toBe('explain');
+        const topics = [ex!.topic, ...(ex!.also ?? [])];
+        expect(topics.some((t) => partTopics(4).includes(t)), id).toBe(true);
+      }
+    }
+  });
+  test('svaga ämnen kommer oftare, starka ändå ibland', () => {
+    const s = defaultState();
+    s.topics.while = { ...emptyTopic(), nKnowledge: 6, knowledge: 0.2 };
+    s.topics.ifelse = { ...emptyTopic(), nKnowledge: 6, knowledge: 0.95, nPractical: 4, practical: 0.95, independentSolves: 4 };
+    let w = 0;
+    let i = 0;
+    for (let seed = 1; seed <= 200; seed++)
+      for (const id of repetitionItems(s, 4, seed)) {
+        const t = resolveExercise(id)!.topic;
+        if (t === 'while') w++;
+        if (t === 'ifelse') i++;
+      }
+    expect(w).toBeGreaterThan(i);
+    expect(i).toBeGreaterThan(0);
+  });
+  test('del 1 fungerar för ny användare', () => {
+    expect(repetitionItems(defaultState(), 0, 7)).toHaveLength(5);
+  });
+});
