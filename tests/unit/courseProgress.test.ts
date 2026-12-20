@@ -14,6 +14,10 @@ describe('nollställning till kursen', () => {
     expect(s.notes).toEqual([note]);
     expect(s.workshop).toHaveLength(1);
     expect(s.course.done).toEqual({});
+    expect(s.settings.selfAssessment).toEqual({});
+  });
+  test('ny användare har ingen självskattning (börjar från noll)', () => {
+    expect(defaultState().settings.selfAssessment).toEqual({});
   });
   test('v2 behålls', () => {
     const s = migrate({ ...defaultState(), xp: 120 });

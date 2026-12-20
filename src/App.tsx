@@ -7,42 +7,36 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { HomePage } from './pages/Home';
 
 // Sidor laddas när de behövs, så att första laddningen på mobilen blir mindre.
-const Daily = () => import('./pages/Daily');
 const Learn = () => import('./pages/Learn');
-const Missions = () => import('./pages/Missions');
-const DailyPage = lazy(() => Daily().then((m) => ({ default: m.DailyPage })));
-const LearnPage = lazy(() => Learn().then((m) => ({ default: m.LearnPage })));
+const Course = () => import('./pages/Course');
+const CoursePage = lazy(() => Course().then((m) => ({ default: m.CoursePage })));
+const PartPage = lazy(() => Course().then((m) => ({ default: m.PartPage })));
+const StepPage = lazy(() => Course().then((m) => ({ default: m.StepPage })));
+const FreeRepeatPage = lazy(() => Course().then((m) => ({ default: m.FreeRepeatPage })));
 const ModulePage = lazy(() => Learn().then((m) => ({ default: m.ModulePage })));
 const LessonPage = lazy(() => Learn().then((m) => ({ default: m.LessonPage })));
 const ExercisePage = lazy(() => Learn().then((m) => ({ default: m.ExercisePage })));
-const PracticePage = lazy(() => import('./pages/Practice').then((m) => ({ default: m.PracticePage })));
+const MissionPage = lazy(() => import('./pages/Missions').then((m) => ({ default: m.MissionPage })));
 const WorkshopPage = lazy(() => import('./pages/Workshop').then((m) => ({ default: m.WorkshopPage })));
-const ExamsPage = lazy(() => import('./pages/Exams').then((m) => ({ default: m.ExamsPage })));
 const ProjectsPage = lazy(() => import('./pages/Projects').then((m) => ({ default: m.ProjectsPage })));
 const NotesPage = lazy(() => import('./pages/Notes').then((m) => ({ default: m.NotesPage })));
 const ReferencePage = lazy(() => import('./pages/Reference').then((m) => ({ default: m.ReferencePage })));
 const SettingsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SettingsPage })));
-const MissionsPage = lazy(() => Missions().then((m) => ({ default: m.MissionsPage })));
-const MissionPage = lazy(() => Missions().then((m) => ({ default: m.MissionPage })));
-const DiagnosticPage = lazy(() => Missions().then((m) => ({ default: m.DiagnosticPage })));
 
 const NAV: { path: string; label: string; short?: string; ico: string; tab: boolean }[] = [
   { path: '/', label: 'Hem', ico: '⌂', tab: true },
-  { path: '/uppdrag', label: 'Uppdrag', ico: '▶', tab: true },
-  { path: '/utbildning', label: 'Lektioner', short: 'Lär', ico: '▤', tab: true },
+  { path: '/kurs', label: 'Kursen', ico: '▶', tab: true },
   { path: '/kod', label: 'Kodverkstad', short: 'Kod', ico: '{}', tab: true },
-  { path: '/traning', label: 'Träning', ico: '◎', tab: false },
-  { path: '/prov', label: 'Prov', ico: '✓', tab: false },
+  { path: '/referens', label: 'Referens', ico: '?', tab: true },
+  { path: '/mer', label: 'Mer', ico: '…', tab: true },
   { path: '/projekt', label: 'Projekt', ico: '⚑', tab: false },
   { path: '/anteckningar', label: 'Mina anteckningar', ico: '✎', tab: false },
-  { path: '/referens', label: 'Referens', ico: '?', tab: false },
-  { path: '/mer', label: 'Mer', ico: '…', tab: true },
   { path: '/installningar', label: 'Inställningar', ico: '⚙', tab: false },
 ];
 
 function section(path: string): string {
   const first = '/' + (path.split('/')[1] ?? '');
-  const map: Record<string, string> = { '/modul': '/utbildning', '/lektion': '/utbildning', '/ovning': '/utbildning', '/pass': '/' };
+  const map: Record<string, string> = { '/steg': '/kurs', '/modul': '/kurs', '/lektion': '/kurs', '/ovning': '/kurs', '/uppdrag': '/kurs', '/repetition': '/kurs' };
   return map[first] ?? first;
 }
 
@@ -86,14 +80,24 @@ export function App() {
     case undefined:
       page = <HomePage />;
       break;
+    case 'kurs':
+      page = parts[1] ? <PartPage id={parts[1]} /> : <CoursePage />;
+      break;
+    case 'steg':
+      page = <StepPage id={parts[1]} />;
+      break;
+    case 'repetition':
+      page = <FreeRepeatPage />;
+      break;
     case 'uppdrag':
-      page = parts[1] === 'test' ? <DiagnosticPage /> : parts[1] ? <MissionPage id={parts[1]} /> : <MissionsPage />;
+      page = parts[1] && parts[1] !== 'test' ? <MissionPage id={parts[1]} /> : <CoursePage />;
       break;
+    // Gamla flikar finns nu i kursen.
     case 'pass':
-      page = <DailyPage />;
-      break;
     case 'utbildning':
-      page = <LearnPage />;
+    case 'traning':
+    case 'prov':
+      page = <CoursePage />;
       break;
     case 'modul':
       page = <ModulePage id={parts[1]} />;
@@ -104,14 +108,8 @@ export function App() {
     case 'ovning':
       page = <ExercisePage id={parts[1]} />;
       break;
-    case 'traning':
-      page = <PracticePage />;
-      break;
     case 'kod':
       page = <WorkshopPage id={parts[1]} />;
-      break;
-    case 'prov':
-      page = <ExamsPage />;
       break;
     case 'projekt':
       page = <ProjectsPage id={parts[1]} />;

@@ -169,7 +169,7 @@ export function defaultState(): AppState {
       dailyMinutes: 45,
       daysPerWeek: 4,
       showStreak: false,
-      selfAssessment: { ...DEFAULT_SELF_ASSESSMENT },
+      selfAssessment: {},
     },
     lessonsDone: {},
     attempts: [],
@@ -202,7 +202,7 @@ export function migrate(raw: unknown): AppState {
     // Kursen börjar från noll: behåll bara inställningar och användarens egna filer.
     return {
       ...base,
-      settings: { ...base.settings, ...(r.settings ?? {}) },
+      settings: { ...base.settings, ...(r.settings ?? {}), selfAssessment: {} },
       workshop: r.workshop ?? [],
       notes: r.notes ?? [],
       savedCode: r.savedCode ?? {},

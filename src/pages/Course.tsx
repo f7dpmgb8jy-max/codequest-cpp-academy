@@ -1,0 +1,340 @@
+// Kursen: delar → steg. Varje steg visas med rätt vy (lektionskort, övning, uppdrag,
+// repetition, delprov eller stort prov) och leder vidare till nästa steg.
+import { useEffect, useState } from 'react';
+import { COURSE, STEP_LABEL, findPart, findStep, lessonCards, partIndex, partTopics, type CoursePart, type CourseStep } from '../content/course';
+import { TOPIC_LABEL, findLesson } from '../content';
+import { findMission } from '../content/missions';
+import { PROJECTS } from '../content/projects';
+import { getState, useAppState } from '../lib/store';
+import { href, navigate } from '../lib/router';
+import { newSeed } from '../lib/random';
+import { completeLesson, LEVEL_NAMES } from '../learning/progress';
+import { currentLevel, resolveExercise } from '../learning/session';
+import { markStepDone, nextStep, partProgress, repetitionItems, stepDone } from '../learning/course';
+import { Markdown } from '../components/Markdown';
+import { ContinueCard, PartRows, STEP_ICON } from '../components/CourseOverview';
+import { ExerciseView } from '../components/exercises/ExerciseView';
+import { MissionView } from './Missions';
+import { ExamRunner } from './Exams';
+import { ProjectDetail } from './Projects';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const ALL_STEPS = COURSE.flatMap((p) => p.steps);
+function neighbour(stepId: string, dir: 1 | -1): CourseStep | undefined {
+  return ALL_STEPS[ALL_STEPS.findIndex((s) => s.id === stepId) + dir];
+}
+function goNext(stepId: string) {
+  const n = neighbour(stepId, 1);
+  navigate(n ? `/steg/${n.id}` : '/kurs');
+}
+
+// ---------------- Översikt ----------------
+
+export function CoursePage() {
+  return (
+    <div>
+      <h1>Kursen</h1>
+      <p className="muted">
+        En väg från noll: du lär dig något nytt, provar direkt och skriver egen kod. Repetitionen väljer mer av det som är svårt för dig. Varje del avslutas med ett delprov.
+      </p>
+      <ContinueCard />
+      <PartRows />
+    </div>
+  );
+}
+
+export function PartPage({ id }: { id: string }) {
+  const s = useAppState();
+  const part = findPart(id);
+  if (!part) return <p>Delen finns inte.</p>;
+  const pr = partProgress(s, part);
+  const firstOpen = part.steps.find((st) => !stepDone(s, st));
+  return (
+    <div>
+      <a className="back" href={href('/kurs')}>
+        ‹ Kursen
+      </a>
+      <span className="lbl-head">Del {pad(part.number)}</span>
+      <h1 style={{ marginTop: 0 }}>{part.title}</h1>
+      <p className="muted">{part.summary}</p>
+      <div className="spread small">
+        <span>
+          {pr.done} av {pr.total} steg klara
+        </span>
+        {firstOpen && (
+          <a className="btn primary small" href={href(`/steg/${firstOpen.id}`)}>
+            {pr.done ? 'Fortsätt' : 'Starta'} ▶
+          </a>
+        )}
+      </div>
+      <div className="bar good" style={{ margin: '8px 0 12px' }}>
+        <span style={{ width: `${(pr.done / pr.total) * 100}%` }} />
+      </div>
+      <ol className="step-list">
+        {part.steps.map((st, i) => {
+          const done = stepDone(s, st);
+          return (
+            <li key={st.id}>
+              <a className={`step-row k-${st.kind}${done ? ' done' : ''}${firstOpen?.id === st.id ? ' next' : ''}`} href={href(`/steg/${st.id}`)}>
+                <span className="step-ico">{done ? '✓' : STEP_ICON[st.kind]}</span>
+                <span className="step-main">
+                  <span className="step-kind">
+                    {i + 1}. {STEP_LABEL[st.kind]}
+                  </span>
+                  <span>{st.title}</span>
+                </span>
+                {firstOpen?.id === st.id && <span className="pill accent">nästa</span>}
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+// ---------------- Ett steg ----------------
+
+export function StepPage({ id }: { id: string }) {
+  const found = findStep(id);
+  if (!found) return <p>Steget finns inte. <a href={href('/kurs')}>Till kursen</a></p>;
+  const { part, step, index } = found;
+  const prev = neighbour(step.id, -1);
+  const next = () => goNext(step.id);
+  return (
+    <div key={step.id}>
+      <div className="spread small">
+        <a href={href(`/kurs/${part.id}`)}>
+          ‹ Del {part.number}: {part.title}
+        </a>
+        <span className="muted">
+          Steg {index + 1} av {part.steps.length}
+        </span>
+      </div>
+      <div className="bar" style={{ margin: '6px 0 10px', height: 4 }}>
+        <span style={{ width: `${((index + 1) / part.steps.length) * 100}%` }} />
+      </div>
+      <span className={`step-badge k-${step.kind}`}>
+        {STEP_ICON[step.kind]} {STEP_LABEL[step.kind]}
+        {step.topic ? ` · ${TOPIC_LABEL[step.topic]}` : ''}
+      </span>
+      <StepBody key={step.id} part={part} step={step} onNext={next} />
+      <div className="spread step-nav">
+        {prev ? (
+          <a className="btn ghost" href={href(`/steg/${prev.id}`)}>
+            ‹ Föregående
+          </a>
+        ) : (
+          <span />
+        )}
+        <button className="btn ghost" onClick={next}>
+          Hoppa till nästa ›
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function StepBody({ part, step, onNext }: { part: CoursePart; step: CourseStep; onNext: () => void }) {
+  switch (step.kind) {
+    case 'learn':
+      return <LearnStep lessonId={step.ref} onNext={onNext} />;
+    case 'exercise': {
+      const ex = resolveExercise(step.ref);
+      return ex ? <ExerciseView ex={ex} context="practice" onDone={onNext} /> : <p>Övningen saknas.</p>;
+    }
+    case 'mission': {
+      const m = findMission(step.ref);
+      return m ? <MissionView mission={m} onNext={onNext} /> : <p>Uppdraget saknas.</p>;
+    }
+    case 'repeat':
+      return <RepeatStep partIdx={partIndex(part.id)} stepId={step.id} onNext={onNext} />;
+    case 'exam':
+      return <ExamStep part={part} step={step} onNext={onNext} />;
+    case 'project':
+      return <ProjectStep part={part} step={step} onNext={onNext} />;
+  }
+}
+
+function LearnStep({ lessonId, onNext }: { lessonId: string; onNext: () => void }) {
+  const s = useAppState();
+  const found = findLesson(lessonId);
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [i]);
+  if (!found) return <p>Lektionen saknas.</p>;
+  const cards = lessonCards(found.lesson.body);
+  const card = cards[i];
+  const last = i === cards.length - 1;
+  return (
+    <div>
+      <h1 style={{ marginBottom: 4 }}>{found.lesson.title}</h1>
+      <div className="card-dots" aria-label={`Kort ${i + 1} av ${cards.length}`}>
+        {cards.map((_, k) => (
+          <button key={k} className={k === i ? 'on' : k < i ? 'seen' : ''} onClick={() => setI(k)} aria-label={`Kort ${k + 1}`} />
+        ))}
+      </div>
+      <div className="card lesson-card">
+        <span className="lbl-head">
+          Kort {i + 1} av {cards.length}
+        </span>
+        {card.title && card.title !== found.lesson.title && <h2 style={{ marginTop: 0 }}>{card.title}</h2>}
+        <div className="md">
+          <Markdown source={card.body} />
+        </div>
+      </div>
+      <div className="row">
+        {i > 0 && (
+          <button className="btn" onClick={() => setI(i - 1)}>
+            ‹ Bakåt
+          </button>
+        )}
+        {!last ? (
+          <button className="btn primary" onClick={() => setI(i + 1)}>
+            Nästa kort ›
+          </button>
+        ) : (
+          <button
+            className="btn primary"
+            onClick={() => {
+              completeLesson(lessonId, found.lesson.title);
+              onNext();
+            }}
+          >
+            {s.lessonsDone[lessonId] ? 'Vidare ›' : 'Jag har läst – vidare ›'}
+          </button>
+        )}
+      </div>
+      <p className="fine">Kodexemplen kan du öppna i Kodverkstaden och ändra själv.</p>
+    </div>
+  );
+}
+
+/** Repetition: 5 frågor viktade mot dina svaga ämnen. Används som kurssteg och fritt från Hem. */
+export function RepeatStep({ partIdx, stepId, onNext }: { partIdx: number; stepId?: string; onNext?: () => void }) {
+  const [items] = useState(() => repetitionItems(getState(), Math.max(0, partIdx), newSeed()));
+  const [i, setI] = useState(0);
+  const [scores, setScores] = useState<number[]>([]);
+  if (i >= items.length) {
+    const right = scores.filter((x) => x >= 1).length;
+    return (
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>Repetition klar</h2>
+        <p>
+          {right} av {items.length} helt rätt.{' '}
+          {right < items.length ? 'Ämnen du får fel på kommer tillbaka oftare i nästa repetition.' : 'Snyggt!'}
+        </p>
+        {onNext && (
+          <button className="btn primary" onClick={onNext}>
+            Nästa steg ›
+          </button>
+        )}
+      </div>
+    );
+  }
+  const ex = resolveExercise(items[i]);
+  const advance = (score: number) => {
+    const all = [...scores, score];
+    setScores(all);
+    if (i + 1 >= items.length && stepId) markStepDone(stepId);
+    setI(i + 1);
+  };
+  return (
+    <div>
+      <h1 style={{ marginBottom: 4 }}>Repetition</h1>
+      <p className="small muted" style={{ marginTop: 0 }}>
+        Fråga {i + 1} av {items.length}
+        {ex ? ` · ${TOPIC_LABEL[ex.topic]}` : ''} – blandat från allt du gått igenom, mest av det som är svårt för dig.
+      </p>
+      {ex ? <ExerciseView key={items[i]} ex={ex} context="practice" onDone={advance} /> : <button onClick={() => advance(0)}>Nästa</button>}
+    </div>
+  );
+}
+
+function ExamStep({ part, step, onNext }: { part: CoursePart; step: CourseStep; onNext: () => void }) {
+  const s = useAppState();
+  const [attempt, setAttempt] = useState(0);
+  const passed = stepDone(s, step);
+  // Ej klarat: direkt till provets egen startsida. Klarat: visa först att det är klart.
+  const [running, setRunning] = useState(!passed);
+  if (!running) {
+    return (
+      <div>
+        <h1>{step.title}</h1>
+        <div className="card">
+          <p>Ungefär 10 frågor och kodövningar från del {part.number}, plus lite repetition från tidigare delar. Inga tips under provet. Godkänt: minst 70 %.</p>
+          {passed && <div className="banner good">Du har redan klarat delprovet. Du kan göra om det som repetition.</div>}
+          <div className="row">
+            <button className="btn primary" onClick={() => setRunning(true)}>
+              {passed ? 'Gör om provet' : 'Starta delprovet'}
+            </button>
+            {passed && (
+              <button className="btn" onClick={onNext}>
+                Vidare ›
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <ExamRunner
+      key={attempt}
+      type="part"
+      refId={part.id}
+      backHref={`/kurs/${part.id}`}
+      onFinished={(r) => r.passed && markStepDone(step.id)}
+      onRetry={() => setAttempt(attempt + 1)}
+    />
+  );
+}
+
+function ProjectStep({ part, step, onNext }: { part: CoursePart; step: CourseStep; onNext: () => void }) {
+  const s = useAppState();
+  const p = PROJECTS.find((x) => x.id === step.ref);
+  const allDone = p ? p.milestones.every((m) => s.projects[p.id]?.milestonesDone[m.id]) : false;
+  useEffect(() => {
+    if (allDone && !s.course.done[step.id]) markStepDone(step.id);
+  }, [allDone, step.id, s.course.done]);
+  if (!p) return <p>Projektet saknas.</p>;
+  const weak = partTopics(partIndex(part.id)).filter((t) => currentLevel(t, s) < 2);
+  return (
+    <div>
+      <div className="card" style={{ borderColor: 'var(--accent)' }}>
+        <span className="lbl-head">Stort prov</span>
+        <p style={{ marginTop: 0 }}>Bygg programmet efter beskrivningen. Varje delmål rättas med riktig kompilering mot testfall. Använd det du lärt dig – på rätt ställen.</p>
+        {weak.length > 0 ? (
+          <div className="banner warn">
+            Rekommendation: öva lite mer på {weak.map((t) => `${TOPIC_LABEL[t]} (${LEVEL_NAMES[currentLevel(t, s)]})`).join(', ')} först. Du kan ändå börja nu.
+          </div>
+        ) : (
+          <div className="banner good">Du har koll på ämnena hittills – ett bra läge för det stora provet.</div>
+        )}
+        {allDone && (
+          <button className="btn primary" onClick={onNext}>
+            Alla delmål klara – vidare ›
+          </button>
+        )}
+      </div>
+      <ProjectDetail p={p} backHref={`/kurs/${part.id}`} hideReadiness />
+    </div>
+  );
+}
+
+/** Fri repetition från Hem: samma urval som kursens repetitionssteg, för delen du är i. */
+export function FreeRepeatPage() {
+  const s = getState();
+  const nx = nextStep(s);
+  const idx = nx ? partIndex(nx.part.id) : COURSE.length - 1;
+  return (
+    <div>
+      <a className="back" href={href('/')}>
+        ‹ Hem
+      </a>
+      <RepeatStep partIdx={idx} onNext={() => navigate('/')} />
+    </div>
+  );
+}

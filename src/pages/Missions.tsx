@@ -122,7 +122,8 @@ export function MissionPage({ id }: { id: string }) {
   return <MissionView key={mission.id} mission={mission} />;
 }
 
-function MissionView({ mission }: { mission: Mission }) {
+/** Uppdragsvyn. Med onNext visas den inbäddad i kursen (utan uppdragsnavigering). */
+export function MissionView({ mission, onNext }: { mission: Mission; onNext?: () => void }) {
   const s = useAppState();
   const key = `uppdrag:${mission.id}`;
   const st = s.missions[mission.id];
@@ -193,12 +194,14 @@ function MissionView({ mission }: { mission: Mission }) {
 
   return (
     <div>
-      <div className="spread small">
-        <a href={href('/uppdrag')}>‹ Alla uppdrag</a>
-        <span className="muted">
-          Kapitel {mission.chapter} · #{pad(idx + 1)} av {MISSIONS.length}
-        </span>
-      </div>
+      {!onNext && (
+        <div className="spread small">
+          <a href={href('/uppdrag')}>‹ Alla uppdrag</a>
+          <span className="muted">
+            Kapitel {mission.chapter} · #{pad(idx + 1)} av {MISSIONS.length}
+          </span>
+        </div>
+      )}
       <h1 style={{ marginBottom: 4 }}>{mission.title}</h1>
       {st?.done && <span className="pill good">✓ Klarat</span>}
 
@@ -255,7 +258,7 @@ function MissionView({ mission }: { mission: Mission }) {
 
       {checking && <div className="output muted">Kör din kod mot uppdragets testfall…</div>}
       <div ref={feedbackRef} style={{ scrollMarginTop: 12 }} />
-      {grade && !checking && <MissionFeedback mission={mission} grade={grade} code={checkedCode} justDone={justDone} next={nextM} />}
+      {grade && !checking && <MissionFeedback mission={mission} grade={grade} code={checkedCode} justDone={justDone} next={nextM} onNext={onNext} />}
 
       <div className="card">
         <h3>Behöver du hjälp?</h3>
@@ -300,25 +303,27 @@ function MissionView({ mission }: { mission: Mission }) {
         )}
       </div>
 
-      <div className="spread">
-        {prevM ? (
-          <a className="btn ghost" href={href(`/uppdrag/${prevM.id}`)}>
-            ‹ Föregående
-          </a>
-        ) : (
-          <span />
-        )}
-        {nextM && (
-          <a className="btn ghost" href={href(`/uppdrag/${nextM.id}`)}>
-            Hoppa till nästa ›
-          </a>
-        )}
-      </div>
+      {!onNext && (
+        <div className="spread">
+          {prevM ? (
+            <a className="btn ghost" href={href(`/uppdrag/${prevM.id}`)}>
+              ‹ Föregående
+            </a>
+          ) : (
+            <span />
+          )}
+          {nextM && (
+            <a className="btn ghost" href={href(`/uppdrag/${nextM.id}`)}>
+              Hoppa till nästa ›
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-function MissionFeedback({ mission, grade, code, justDone, next }: { mission: Mission; grade: GradeResult; code: string; justDone: boolean; next?: Mission }) {
+function MissionFeedback({ mission, grade, code, justDone, next, onNext }: { mission: Mission; grade: GradeResult; code: string; justDone: boolean; next?: Mission; onNext?: () => void }) {
   if (grade.status === 'passed') {
     return (
       <div className="card" style={{ borderColor: 'var(--good)' }}>
@@ -327,7 +332,12 @@ function MissionFeedback({ mission, grade, code, justDone, next }: { mission: Mi
           Outputen stämmer{mission.tests.length > 1 ? ` för alla ${mission.tests.length} testfall` : ''}.
           {justDone ? ' Uppdraget är sparat som klart.' : ''}
         </p>
-        <div className="row">
+        {onNext ? (
+          <button className="btn primary" onClick={onNext}>
+            Nästa steg ›
+          </button>
+        ) : (
+          <div className="row">
           {next ? (
             <button className="btn primary" onClick={() => navigate(`/uppdrag/${next.id}`)}>
               Nästa uppdrag: {next.title} ›
@@ -340,7 +350,8 @@ function MissionFeedback({ mission, grade, code, justDone, next }: { mission: Mi
           <a className="btn" href={href('/uppdrag')}>
             Kartan
           </a>
-        </div>
+          </div>
+        )}
       </div>
     );
   }

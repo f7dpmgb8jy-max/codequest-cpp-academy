@@ -44,7 +44,8 @@ function emptyProject(p: Project): ProjectState {
   return { code: p.starter, milestonesDone: {}, plan: {} };
 }
 
-function ProjectDetail({ p }: { p: Project }) {
+/** Projektvyn. I kursen skickas backHref och hideReadiness (kursen visar egen rekommendation). */
+export function ProjectDetail({ p, backHref = '/projekt', hideReadiness = false }: { p: Project; backHref?: string; hideReadiness?: boolean }) {
   const s = useAppState();
   const st = s.projects[p.id] ?? emptyProject(p);
   const [code, setCode] = useState(st.code);
@@ -58,12 +59,12 @@ function ProjectDetail({ p }: { p: Project }) {
 
   return (
     <div>
-      <a className="back" href={href('/projekt')}>
-        ‹ Projekt
+      <a className="back" href={href(backHref)}>
+        ‹ Tillbaka
       </a>
       <h1>{p.title}</h1>
       <p className="muted">{p.summary}</p>
-      {notReady.length > 0 && (
+      {!hideReadiness && notReady.length > 0 && (
         <div className="banner warn">
           Rekommenderas när du nått nivå 3 i: {notReady.map((t) => `${TOPIC_LABEL[t]} (nu ${LEVEL_NAMES[currentLevel(t, s)]})`).join(', ')}. Du kan ändå börja.
         </div>

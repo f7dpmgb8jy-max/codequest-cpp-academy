@@ -3,9 +3,11 @@ import { useAppState } from '../lib/store';
 import { href } from '../lib/router';
 import { addDays, formatMinutes, localDate, weekStart } from '../lib/dates';
 import { LEVEL_NAMES, titleFor } from '../learning/progress';
-import { currentLevel, nextLesson, weakTopics } from '../learning/session';
-import { CHAPTERS, MISSIONS } from '../content/missions';
-import { missionsDone, nextMission } from '../learning/missions';
+import { currentLevel, weakTopics } from '../learning/session';
+import { missionsDone } from '../learning/missions';
+import { ContinueCard, PartRows } from '../components/CourseOverview';
+import { COURSE, partIndex, partTopics } from '../content/course';
+import { nextStep } from '../learning/course';
 
 export function useStudyStats() {
   const s = useAppState();
@@ -27,16 +29,15 @@ export function useStudyStats() {
 
 export function HomePage() {
   const { s, todaySec, weekSec, totalSec, weekDays, goalDay, streak } = useStudyStats();
-  const next = nextLesson(s);
   const t = titleFor(s.xp);
-  const weak = weakTopics(s, 3);
+  const mDone = missionsDone(s);
+  // Fokus: bara ämnen du nått i kursen och faktiskt övat på.
+  const nx = nextStep(s);
+  const reached = partTopics(nx ? partIndex(nx.part.id) : COURSE.length - 1);
+  const weak = weakTopics(s, 30).filter((tp) => reached.includes(tp) && s.topics[tp]).slice(0, 3);
   const solved = Object.values(s.exercises).filter((e) => e.solved).length;
   const isNew = s.attempts.length === 0 && Object.keys(s.lessonsDone).length === 0;
   const weekGoalSec = goalDay * s.settings.daysPerWeek;
-
-  const nm = nextMission(s);
-  const mDone = missionsDone(s);
-  const freshMissions = mDone === 0 && !s.diagnosis;
 
   return (
     <div>
@@ -53,93 +54,32 @@ export function HomePage() {
         <span style={{ width: `${Math.min(100, (todaySec / goalDay) * 100)}%` }} />
       </div>
 
-      {freshMissions ? (
-        <div className="card" style={{ borderColor: 'var(--accent)' }}>
-          <span className="lbl-head">Välkommen</span>
-          <h2 style={{ marginTop: 0 }}>Så funkar det</h2>
+      {isNew && (
+        <div className="card">
+          <span className="lbl-head">Så funkar kursen</span>
           <ol className="small steps">
-            <li>Du får ett uppdrag: vad programmet ska skriva ut.</li>
-            <li>Du skriver koden och trycker <span className="kbd">Kontrollera</span>.</li>
-            <li>Blir det fel visar appen skillnaden och ger tips. Försök igen – det är inget prov.</li>
+            <li>Du går steg för steg: lär dig något nytt i korta kort, svara på frågor och skriv egen kod.</li>
+            <li>Kod kontrolleras med riktig kompilering. Blir det fel får du tips – det är inget prov.</li>
+            <li>Repetitionen tar oftare upp det du tycker är svårt. Varje del slutar med ett delprov.</li>
           </ol>
-          <p className="small">Gör ett kort starttest (8 frågor) så föreslår appen var du ska börja – eller börja direkt med första uppdraget.</p>
-          <div className="row">
-            <a className="btn primary" href={href('/uppdrag/test')}>
-              Gör starttestet
-            </a>
-            <a className="btn" href={href('/uppdrag/q01')}>
-              Börja med "Hej!"
-            </a>
-          </div>
         </div>
-      ) : nm ? (
-        <a className="big-cta" href={href(`/uppdrag/${nm.id}`)}>
-          <div className="card">
-            <span className="lbl-head">Nästa uppdrag · {mDone} av {MISSIONS.length} klara</span>
-            <h2 style={{ margin: '0 0 4px' }}>{nm.title}</h2>
-            <p className="muted small" style={{ margin: 0 }}>
-              Kapitel {nm.chapter}: {CHAPTERS[nm.chapter - 1].title}
-            </p>
-            <span className="btn primary" style={{ marginTop: 10 }}>
-              Fortsätt ▶
-            </span>
-          </div>
+      )}
+
+      <ContinueCard />
+
+      <div className="row" style={{ marginBottom: 8 }}>
+        <a className="btn" href={href('/repetition')}>
+          ↻ Snabb repetition (5 frågor)
         </a>
-      ) : (
-        <div className="banner good">Alla uppdrag är klara! Fortsätt med projekten eller dagens pass.</div>
-      )}
-
-      {isNew && !freshMissions && (
-        <p className="small muted">Tips: lektionerna under Lär förklarar varje ämne om du vill läsa först.</p>
-      )}
-
-      <div className="card">
-        <div className="spread">
-          <h2 style={{ margin: 0 }}>Fler sätt att öva</h2>
-        </div>
-        <ul className="list">
-          <li>
-            <a className="list-link" href={href('/pass')}>
-              <span>
-                <strong>Dagens pass</strong>
-                <br />
-                <span className="small muted">Repetition, svaga områden, nytt och kod – valt efter dina resultat.</span>
-              </span>
-              <span className="muted">›</span>
-            </a>
-          </li>
-          {next && (
-            <li>
-              <a className="list-link" href={href(`/lektion/${next.lesson.id}`)}>
-                <span>
-                  <strong>Nästa lektion</strong>
-                  <br />
-                  <span className="small muted">{next.lesson.title}</span>
-                </span>
-                <span className="muted">›</span>
-              </a>
-            </li>
-          )}
-          <li>
-            <a className="list-link" href={href('/traning')}>
-              <span>
-                <strong>Träning</strong>
-                <br />
-                <span className="small muted">Nya övningar inom ett valfritt ämne.</span>
-              </span>
-              <span className="muted">›</span>
-            </a>
-          </li>
-          {s.lastLocation && (
-            <li>
-              <a className="list-link" href={href(s.lastLocation.path)}>
-                <span>Fortsätt där du var ({s.lastLocation.title})</span>
-                <span className="muted">›</span>
-              </a>
-            </li>
-          )}
-        </ul>
+        {s.lastLocation && (
+          <a className="btn ghost" href={href(s.lastLocation.path)}>
+            Där du var ({s.lastLocation.title})
+          </a>
+        )}
       </div>
+
+      <h2>Delar</h2>
+      <PartRows compact />
 
       <div className="grid">
         <div className="stat">
@@ -166,7 +106,7 @@ export function HomePage() {
         </div>
         <div className="stat">
           <div className="v">{mDone}</div>
-          <div className="l">uppdrag klara</div>
+          <div className="l">kodsteg klara</div>
         </div>
         {s.settings.showStreak && (
           <div className="stat">
@@ -176,20 +116,22 @@ export function HomePage() {
         )}
       </div>
 
+      {weak.length > 0 && (
       <div className="card">
         <h2>Fokus just nu</h2>
         <ul className="list">
           {weak.map((tp) => (
             <li key={tp}>
-              <a className="list-link" href={href(`/traning?topic=${tp}`)}>
+              <a className="list-link" href={href('/repetition')}>
                 <span>{TOPIC_LABEL[tp]}</span>
                 <span className="pill">{LEVEL_NAMES[currentLevel(tp, s)]}</span>
               </a>
             </li>
           ))}
         </ul>
-        <p className="fine">Nivån bygger på dina försök, fel, tips och visade lösningar. XP påverkar inte nivån.</p>
+        <p className="fine">Nivån bygger på dina försök, fel, tips och visade lösningar. Repetitionen tar oftare upp de här ämnena.</p>
       </div>
+      )}
     </div>
   );
 }

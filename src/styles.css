@@ -410,3 +410,31 @@ h3 { font-size: 0.95rem; }
 .nav-theme { margin-top: auto; text-align: left; background: none; border: 1px dashed var(--line); border-radius: var(--radius-sm); padding: 8px 10px; color: var(--ink-3); font-family: var(--head); font-size: 0.85rem; cursor: pointer; }
 .nav-theme:hover { color: var(--ink); }
 pre code { padding: 0; background: none; border: 0; border-radius: 0; font-size: inherit; }
+
+/* ---------- Kursen ---------- */
+.part-rows { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.part-row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 2px 2px 0 var(--line); }
+.part-row.current { border-color: var(--accent); background: var(--accent-soft); }
+.part-row.done { border-color: var(--good); }
+.part-no { font-family: var(--head); font-size: 0.72rem; color: var(--accent); white-space: nowrap; }
+.part-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.part-main .bar { height: 5px; margin-top: 2px; }
+.part-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--ink-3); font-family: var(--head); }
+.part-rows.compact .part-row { padding: 8px 10px; }
+.step-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.step-row { display: flex; gap: 10px; align-items: center; padding: 10px 12px; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.step-row.done { opacity: 0.7; }
+.step-row.done .step-ico { color: var(--good); border-color: var(--good); }
+.step-row.next { border-color: var(--accent); background: var(--accent-soft); opacity: 1; }
+.step-ico { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); font-family: var(--head); font-size: 0.8rem; color: var(--ink-2); }
+.step-row.k-exam .step-ico, .step-row.k-project .step-ico { border-color: var(--amber); color: var(--amber); }
+.step-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.step-kind { font-family: var(--head); font-size: 0.72rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.step-badge { display: inline-block; font-family: var(--head); font-size: 0.75rem; padding: 2px 8px; border: 1px solid var(--accent); color: var(--accent); border-radius: var(--radius-sm); margin: 4px 0 8px; }
+.step-badge.k-exam, .step-badge.k-project { border-color: var(--amber); color: var(--amber); }
+.step-nav { margin-top: 20px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.card-dots { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
+.card-dots button { width: 22px; height: 8px; padding: 0; border: 1px solid var(--line); background: var(--surface-2); border-radius: 2px; cursor: pointer; }
+.card-dots button.seen { background: var(--accent-soft); border-color: var(--accent); }
+.card-dots button.on { background: var(--accent); border-color: var(--accent); }
+.lesson-card { min-height: 220px; }
