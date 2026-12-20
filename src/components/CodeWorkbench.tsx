@@ -19,6 +19,8 @@ interface Props {
   externalResult?: RunResult | null;
   highlightLines?: number[];
   minHeight?: number;
+  /** Kodförslag (av i prov). */
+  autocomplete?: boolean;
 }
 
 export function recordCompileErrors(r: RunResult) {
@@ -29,7 +31,7 @@ export function recordCompileErrors(r: RunResult) {
   });
 }
 
-export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, stdinHint, actions, externalResult, highlightLines, minHeight }: Props) {
+export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, stdinHint, actions, externalResult, highlightLines, minHeight, autocomplete = true }: Props) {
   const editor = useRef<CodeEditorHandle>(null);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -60,7 +62,7 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
 
   return (
     <div className="workbench">
-      <CodeEditor ref={editor} value={code} onChange={onChange} errorLines={errorLines} highlightLines={highlightLines} minHeight={minHeight} />
+      <CodeEditor ref={editor} value={code} onChange={onChange} errorLines={errorLines} highlightLines={highlightLines} minHeight={minHeight} autocomplete={autocomplete} />
       <KeyBar editor={editor} />
       <details className="stdin-box" open={Boolean(stdinHint) || stdin.length > 0}>
         <summary>Inmatning (stdin){stdinHint ? ' – ' + stdinHint : ''}</summary>

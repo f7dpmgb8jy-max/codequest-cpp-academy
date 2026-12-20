@@ -41,6 +41,8 @@ interface Props {
   onLineClick?: (line: number) => void;
   minHeight?: number;
   ariaLabel?: string;
+  /** Kodförslag medan man skriver. Av i prov. */
+  autocomplete?: boolean;
 }
 
 const setMarks = StateEffect.define<{ errors: number[]; highlights: number[] }>();
@@ -76,7 +78,7 @@ const marksField = StateField.define<DecorationSet>({
 const lightTheme = EditorView.theme({}, { dark: false });
 
 export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEditor(
-  { value, onChange, readOnly = false, errorLines = [], highlightLines = [], onLineClick, minHeight = 180, ariaLabel },
+  { value, onChange, readOnly = false, errorLines = [], highlightLines = [], onLineClick, minHeight = 180, ariaLabel, autocomplete = true },
   ref,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -84,6 +86,8 @@ export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEdito
   const themeComp = useRef(new Compartment());
   const sizeComp = useRef(new Compartment());
   const roComp = useRef(new Compartment());
+  const acComp = useRef(new Compartment());
+  const acExt = (on: boolean) => (on ? autocompletion({ override: cppCompletions, activateOnTyping: true, maxRenderedOptions: 12 }) : []);
   const onChangeRef = useRef(onChange);
   const onLineClickRef = useRef(onLineClick);
   onChangeRef.current = onChange;
@@ -117,7 +121,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEdito
           indentOnInput(),
           bracketMatching(),
           closeBrackets(),
-          autocompletion({ override: cppCompletions, activateOnTyping: true, maxRenderedOptions: 12 }),
+          acComp.current.of(acExt(autocomplete)),
           cpp(),
           keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
           EditorView.lineWrapping,
@@ -162,6 +166,11 @@ export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEdito
   useEffect(() => {
     view.current?.dispatch({ effects: roComp.current.reconfigure(roExt(readOnly)) });
   }, [readOnly]);
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: acComp.current.reconfigure(acExt(autocomplete)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autocomplete]);
   useEffect(() => {
     const v = view.current;
     if (v && v.state.doc.toString() !== value) {

@@ -18,6 +18,8 @@ import { Markdown, Inline } from '../Markdown';
 import { HighlightedCode } from '../CodeBlock';
 import { CodeWorkbench, recordCompileErrors } from '../CodeWorkbench';
 import { OutputView } from '../OutputView';
+import { OutputDiff } from '../OutputDiff';
+import { draftKey, initialDraft } from '../../editor/drafts';
 import { assembleOrder } from './orderUtil';
 
 interface Props {
@@ -473,12 +475,9 @@ function GradeView({ g, code }: { g: GradeResult; code?: string }) {
               {!o.passed && (
                 <>
                   <div className="small">{o.detail}</div>
-                  <details>
-                    <summary className="small">Visa förväntad och faktisk output</summary>
-                    <p className="small">Förväntat{o.test.mode === 'contains' ? ' (dessa rader i ordning)' : ''}:</p>
-                    <pre className="output-sample">{o.test.expected}</pre>
-                    <p className="small">Ditt program:</p>
-                    <pre className="output-sample">{o.actual || '(ingen utskrift)'}</pre>
+                  <details open={o === failed}>
+                    <summary className="small">Förväntad och faktisk output</summary>
+                    <OutputDiff expected={o.test.expected} actual={o.actual} contains={o.test.mode === 'contains'} />
                   </details>
                 </>
               )}
@@ -506,7 +505,7 @@ function GradeView({ g, code }: { g: GradeResult; code?: string }) {
 
 function CodeTask({ ex, exam, onResult, onCode, startCode, label }: KindProps<WriteExercise | FixExercise> & { startCode?: string; label?: string }) {
   const s = useAppState();
-  const initial = s.savedCode[ex.id] ?? startCode ?? (ex.kind === 'write' ? ex.starter : ex.code);
+  const initial = initialDraft(s, ex.id, exam, startCode ?? (ex.kind === 'write' ? ex.starter : ex.code));
   const [code, setCode] = useState(initial);
   const [stdin, setStdin] = useState(ex.tests[0]?.stdin ?? '');
   const [grading, setGrading] = useState(false);
@@ -514,7 +513,7 @@ function CodeTask({ ex, exam, onResult, onCode, startCode, label }: KindProps<Wr
   const save = (v: string) => {
     setCode(v);
     update((d) => {
-      d.savedCode[ex.id] = v;
+      d.savedCode[draftKey(ex.id, exam)] = v;
     });
   };
   async function doGrade() {
@@ -539,6 +538,7 @@ function CodeTask({ ex, exam, onResult, onCode, startCode, label }: KindProps<Wr
         onStdinChange={setStdin}
         stdinHint={ex.stdinHint}
         externalResult={grade?.status === 'compile' ? grade.firstRun : null}
+        autocomplete={!exam}
         actions={
           <button className="btn primary" onClick={doGrade} disabled={grading}>
             {grading ? 'Rättar…' : exam ? 'Lämna in' : 'Rätta'}

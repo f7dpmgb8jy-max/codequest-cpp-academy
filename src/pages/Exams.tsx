@@ -8,6 +8,7 @@ import { localDate } from '../lib/dates';
 import { addXp, emptyTopic } from '../learning/progress';
 import { buildExam, resolveExercise, type ExamPlan } from '../learning/session';
 import { ExerciseView } from '../components/exercises/ExerciseView';
+import { clearExamDrafts } from '../editor/drafts';
 
 const TYPE_LABEL: Record<ExamResult['type'], string> = { diagnostic: 'Diagnostiskt', module: 'Modulprov', weekly: 'Veckoprov', final: 'Slutprov', part: 'Delprov' };
 
@@ -101,6 +102,7 @@ export function ExamRunner({ type, refId, onFinished, onRetry, backHref = '/prov
     const passed = type === 'part' ? score >= 0.7 : knowledge >= 0.7 && (practical === null || practical >= 0.7);
     const r: ExamResult = { id: Math.random().toString(36).slice(2), type, refId: plan.refId, date: localDate(), knowledge, practical, score, passed, perTopic };
     update((s) => {
+      clearExamDrafts(s);
       const firstPass = passed && (type === 'module' || type === 'part') && !s.exams.some((e) => e.type === type && e.refId === plan.refId && e.passed);
       s.exams.push(r);
       if (firstPass) addXp(s, 100, plan.title);

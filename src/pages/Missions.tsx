@@ -9,7 +9,8 @@ import { CodeWorkbench, recordCompileErrors } from '../components/CodeWorkbench'
 import { OutputView } from '../components/OutputView';
 import { Markdown } from '../components/Markdown';
 import { CodeBlock } from '../components/CodeBlock';
-import { diffLines, matchTips, outputTips } from '../learning/missionTips';
+import { matchTips, outputTips } from '../learning/missionTips';
+import { OutputDiff } from '../components/OutputDiff';
 import { chapterProgress, completeMission, missionIndex, missionsDone, nextMission, noteMissionCheck, noteMissionHint, noteMissionSolution, missionPrompt } from '../learning/missions';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -413,41 +414,6 @@ function TipList({ tips }: { tips: string[] }) {
   );
 }
 
-function OutputDiff({ expected, actual, contains }: { expected: string; actual: string; contains: boolean }) {
-  const d = diffLines(expected, actual);
-  return (
-    <div className="diff-grid">
-      <div className="term">
-        <div className="term-bar">förväntat{contains ? ' (de här raderna)' : ''}</div>
-        <pre>
-          {d.map((l) =>
-            l.expected === undefined ? null : (
-              <div key={l.n} className={`diff-line${!contains && !l.same ? ' miss' : ''}`}>
-                {l.expected || ' '}
-              </div>
-            ),
-          )}
-        </pre>
-      </div>
-      <div className="term">
-        <div className="term-bar">ditt program</div>
-        <pre>
-          {actual.trim() === '' ? (
-            <span className="muted">(ingen output)</span>
-          ) : (
-            d.map((l) =>
-              l.actual === undefined ? null : (
-                <div key={l.n} className={`diff-line${!contains && !l.same ? ' bad' : ''}`}>
-                  {l.actual || ' '}
-                </div>
-              ),
-            )
-          )}
-        </pre>
-      </div>
-    </div>
-  );
-}
 
 // ---------------- Starttest ----------------
 

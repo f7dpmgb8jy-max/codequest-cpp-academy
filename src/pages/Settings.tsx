@@ -72,7 +72,12 @@ export function SettingsPage() {
 
       <div className="card">
         <h2>Kompilator</h2>
-        <p className="small">Koden kompileras och körs på riktigt av en extern, gratis tjänst. Din kod skickas dit vid varje körning. Skicka inga personuppgifter eller hemligheter i koden. Om vald tjänst inte svarar provas den andra automatiskt.</p>
+        <p className="small">Koden kompileras och körs på riktigt av en extern, gratis tjänst. Din kod skickas dit vid varje körning. Skicka inga personuppgifter eller hemligheter i koden. Om vald tjänst inte svarar provas den andra automatiskt.{' '}
+          <a href="https://github.com/f7dpmgb8jy-max/codequest-cpp-academy/blob/main/docs/kompilatorer.md" target="_blank" rel="noopener noreferrer">
+            Tjänsternas villkor, vad som sparas och rättningens gränser
+          </a>
+          .
+        </p>
         {BACKENDS.map((b) => (
           <label key={b.id} className="option" style={{ cursor: 'pointer' }}>
             <input type="radio" name="compiler" style={{ width: 'auto', marginTop: 4 }} checked={s.settings.compiler === b.id} onChange={() => set('compiler', b.id as Settings['compiler'])} />
