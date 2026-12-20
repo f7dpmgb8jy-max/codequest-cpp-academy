@@ -21,6 +21,7 @@ const WorkshopPage = lazy(() => import('./pages/Workshop').then((m) => ({ defaul
 const ProjectsPage = lazy(() => import('./pages/Projects').then((m) => ({ default: m.ProjectsPage })));
 const NotesPage = lazy(() => import('./pages/Notes').then((m) => ({ default: m.NotesPage })));
 const ReferencePage = lazy(() => import('./pages/Reference').then((m) => ({ default: m.ReferencePage })));
+const TrainingPage = lazy(() => import('./pages/Training').then((m) => ({ default: m.TrainingPage })));
 const ProfilePage = lazy(() => import('./pages/Profile').then((m) => ({ default: m.ProfilePage })));
 const SettingsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SettingsPage })));
 
@@ -28,17 +29,18 @@ const NAV: { path: string; label: string; short?: string; ico: string; tab: bool
   { path: '/', label: 'Hem', ico: '⌂', tab: true },
   { path: '/kurs', label: 'Kursen', ico: '▶', tab: true },
   { path: '/kod', label: 'Kodverkstad', short: 'Kod', ico: '{}', tab: true },
-  { path: '/referens', label: 'Referens', ico: '?', tab: true },
+  { path: '/traning', label: 'Träning', ico: '◆', tab: true },
   { path: '/mer', label: 'Mer', ico: '…', tab: true },
   { path: '/profil', label: 'Kunskapsprofil', ico: '◎', tab: false },
   { path: '/projekt', label: 'Projekt', ico: '⚑', tab: false },
   { path: '/anteckningar', label: 'Mina anteckningar', ico: '✎', tab: false },
+  { path: '/referens', label: 'Referens', ico: '?', tab: false },
   { path: '/installningar', label: 'Inställningar', ico: '⚙', tab: false },
 ];
 
 function section(path: string): string {
   const first = '/' + (path.split('/')[1] ?? '');
-  const map: Record<string, string> = { '/steg': '/kurs', '/modul': '/kurs', '/lektion': '/kurs', '/ovning': '/kurs', '/uppdrag': '/kurs', '/repetition': '/kurs' };
+  const map: Record<string, string> = { '/steg': '/kurs', '/modul': '/kurs', '/lektion': '/kurs', '/ovning': '/kurs', '/uppdrag': '/kurs', '/repetition': '/kurs', '/pass': '/traning' };
   return map[first] ?? first;
 }
 
@@ -67,7 +69,7 @@ function MorePage() {
 
 export function App() {
   useApplyTheme();
-  const { path, parts } = useRoute();
+  const { path, parts, query } = useRoute();
   const sec = section(path);
   const moreActive = !NAV.find((n) => n.tab && n.path === sec);
 
@@ -95,9 +97,13 @@ export function App() {
       page = parts[1] && parts[1] !== 'test' ? <MissionPage id={parts[1]} /> : <CoursePage />;
       break;
     // Gamla flikar finns nu i kursen.
-    case 'pass':
-    case 'utbildning':
     case 'traning':
+      page = <TrainingPage daily={false} query={query} />;
+      break;
+    case 'pass':
+      page = <TrainingPage daily query={query} />;
+      break;
+    case 'utbildning':
     case 'prov':
       page = <CoursePage />;
       break;

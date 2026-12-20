@@ -111,6 +111,7 @@ describe('adaptiv repetition', () => {
 });
 
 import { buildExam } from '../../src/learning/session';
+import { findModule } from '../../src/content';
 
 describe('delprov', () => {
   test('varje del ger ett delprov med rätt innehåll', () => {
@@ -123,7 +124,9 @@ describe('delprov', () => {
         const ex = resolveExercise(id);
         expect(ex, id).toBeTruthy();
         expect(ex!.kind).not.toBe('explain');
-        if (partTopics(i).slice(i === 0 ? 0 : partTopics(i - 1).length).includes(ex!.topic)) own++;
+        // Egna ämnen = delens modulämnen (m21 i del 10 har t.ex. kombinera, som introducerades tidigare).
+        const ownTopics = part.modules.map((m) => findModule(m)!.topic);
+        if (ownTopics.includes(ex!.topic) || ex!.also?.some((t) => ownTopics.includes(t))) own++;
       }
       expect(own, part.id).toBeGreaterThanOrEqual(5);
     });

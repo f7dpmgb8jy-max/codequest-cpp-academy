@@ -1,7 +1,7 @@
 // Kunskapsprofil: fem förmågor per ämne, 0–5, beräknade ur försöksloggen och uppdragen.
 // XP och lästa lektioner påverkar inte profilen. Ett ämne räknas inte som behärskat förrän
 // praktiska uppgifter har lösts självständigt (utan ledtrådar och utan visad lösning).
-import { findModule, TOPIC_LABEL } from '../content';
+import { findModule } from '../content';
 import { MISSIONS } from '../content/missions';
 import type { Topic } from '../content/types';
 import type { AppState } from '../lib/store';
@@ -107,11 +107,11 @@ export function recommendedPath(s: AppState): { topic: Topic; level: number; rea
     .map(({ t, level }) => ({
       topic: t,
       level,
-      reason: level === 0 ? `${TOPIC_LABEL[t]} är inte testat än – ett av dina prioriterade områden.` : `${TOPIC_LABEL[t]} är på nivå ${level} av 5 – ett prioriterat område.`,
+      reason: level === 0 ? 'Inte testat än – ett av dina prioriterade områden.' : `Nivå ${level} av 5 – ett prioriterat område.`,
     }));
   const others = (Object.keys(prof) as Topic[])
     .filter((t) => !FOCUS_TOPICS.includes(t) && masteryLevel(prof[t]) < 3)
-    .map((t) => ({ topic: t, level: masteryLevel(prof[t]), reason: `${TOPIC_LABEL[t]} behöver mer självständig träning.` }))
+    .map((t) => ({ topic: t, level: masteryLevel(prof[t]), reason: `Nivå ${masteryLevel(prof[t])} av 5 – behöver mer självständig träning.` }))
     .sort((a, b) => a.level - b.level);
   return [...focus, ...others];
 }
