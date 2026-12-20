@@ -289,3 +289,107 @@ label.field > span { display: block; font-size: 0.85rem; color: var(--ink-2); ma
 .module-row.done .num { background: var(--good-soft); color: var(--good); }
 .module-row.current .num { background: var(--accent); color: var(--accent-ink); }
 .module-row .grow { flex: 1; min-width: 0; }
+
+/* =====================================================================
+   Retro-tema v2: boxigt, kodkänsla, hårda skuggor. Mörkt är standard.
+   ===================================================================== */
+:root {
+  --bg: #f2efe6;
+  --surface: #fffdf7;
+  --surface-2: #ebe6d8;
+  --line: #2b2b2b;
+  --line-soft: #cfc8b6;
+  --ink: #1d1d1b;
+  --ink-2: #3f3d38;
+  --ink-3: #6f6a5e;
+  --accent: #0a7d4f;
+  --accent-ink: #fffdf7;
+  --accent-soft: #d5efe2;
+  --amber: #a35b00;
+  --code-bg: #f7f3e8;
+  --mark: #ffe9a8;
+  --shadow: 3px 3px 0 var(--line);
+  --radius: 3px;
+  --radius-sm: 2px;
+  --head: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+[data-theme='dark'] {
+  --bg: #0d1110;
+  --surface: #141a18;
+  --surface-2: #1c2421;
+  --line: #3b4a44;
+  --line-soft: #26302c;
+  --ink: #d9f2e4;
+  --ink-2: #a9c7b8;
+  --ink-3: #6f8a7e;
+  --accent: #3ee08f;
+  --accent-ink: #06110c;
+  --accent-soft: #123526;
+  --amber: #ffb547;
+  --good: #3ee08f;
+  --good-soft: #10301f;
+  --warn: #ffb547;
+  --warn-soft: #33260f;
+  --bad: #ff6b6b;
+  --bad-soft: #3a1414;
+  --code-bg: #0a0e0d;
+  --mark: #3d3a12;
+  --shadow: 3px 3px 0 #000;
+}
+h1, h2, h3, .brand, .tabbar a, .sidebar a, .pill, .btn, .stat .v, .module-row .num, .ex-head { font-family: var(--head); letter-spacing: -0.01em; }
+h1 { font-size: 1.35rem; text-transform: none; }
+h1::before { content: '> '; color: var(--accent); }
+h2 { font-size: 1.05rem; }
+h3 { font-size: 0.95rem; }
+.card, .stat, .output, .code-editor, .option, .order-item, .fill-code, .code, .viz-panel, input, textarea, select {
+  border-width: 1px; border-color: var(--line); border-radius: var(--radius);
+}
+.card, .stat { box-shadow: var(--shadow); }
+.btn { border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: 2px 2px 0 var(--line); font-size: 0.9rem; transition: transform 80ms, box-shadow 80ms; }
+.btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--line); }
+.btn.ghost { box-shadow: none; }
+.btn.primary { box-shadow: 2px 2px 0 var(--line); }
+[data-theme='dark'] .btn.primary { box-shadow: 2px 2px 0 #000; }
+.key { border-radius: var(--radius-sm); border-color: var(--line); box-shadow: 1px 1px 0 var(--line); }
+.pill { border-radius: var(--radius-sm); border: 1px solid var(--line-soft); font-size: 0.72rem; }
+.bar { border-radius: 0; border: 1px solid var(--line); height: 10px; background: var(--surface-2); }
+.bar > span { border-radius: 0; }
+.tabbar { border-top: 1px solid var(--line); }
+.tabbar a { font-size: 10.5px; }
+.sidebar { border-right: 1px solid var(--line); }
+.sidebar a.active { box-shadow: inset 3px 0 0 var(--accent); border-radius: 0; }
+.sidebar .brand::before { content: '█ '; color: var(--accent); }
+.module-row .num { border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.callout { border-radius: 0; }
+.option .mark { border-radius: 0; }
+.feedback { border: 1px solid var(--line); border-radius: var(--radius); }
+.output-sample, pre.output-sample { border: 1px dashed var(--line); }
+.banner { border: 1px solid var(--line-soft); border-radius: var(--radius); }
+.cm-editor { background: var(--code-bg) !important; }
+.cursor-blink::after { content: '▋'; color: var(--accent); animation: blink 1s steps(1) infinite; margin-left: 2px; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Terminalfönster: ruta med titelrad, används för uppdrag och utskrift. */
+.term { border: 1px solid var(--line); border-radius: var(--radius); background: var(--code-bg); box-shadow: var(--shadow); margin: 10px 0; overflow: hidden; }
+.term-bar { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-bottom: 1px solid var(--line); background: var(--surface-2); font-family: var(--head); font-size: 0.75rem; color: var(--ink-3); }
+.term-bar .dots { letter-spacing: 3px; color: var(--ink-3); }
+.term pre { margin: 0; padding: 10px 12px; font-family: var(--mono); font-size: 0.85rem; white-space: pre-wrap; word-break: break-word; color: var(--ink); }
+.diff-line.bad { background: var(--bad-soft); }
+.diff-line.good { color: var(--good); }
+
+/* Uppdragskarta */
+.chapter { margin: 18px 0; }
+.chapter-head { display: flex; align-items: baseline; gap: 8px; }
+.chapter-head .tag { font-family: var(--head); color: var(--accent); font-size: 0.8rem; }
+.mission-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.mission-tile { display: block; text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 10px; box-shadow: 2px 2px 0 var(--line); min-height: 74px; font-size: 0.88rem; }
+.mission-tile .no { font-family: var(--head); font-size: 0.72rem; color: var(--ink-3); }
+.mission-tile.done { border-color: var(--good); }
+.mission-tile.done .no { color: var(--good); }
+.mission-tile.next { border-color: var(--accent); background: var(--accent-soft); }
+.mission-tile.locked { opacity: 0.55; }
+.tip-box { border: 1px solid var(--amber); border-left-width: 4px; background: var(--warn-soft); padding: 8px 12px; margin: 8px 0; border-radius: var(--radius-sm); }
+.tip-box .lbl { font-family: var(--head); font-size: 0.75rem; color: var(--amber); display: block; }
+.big-cta { display: block; text-decoration: none; color: var(--ink); }
+.big-cta .card { border-color: var(--accent); }
+.kbd { font-family: var(--head); font-size: 0.75rem; border: 1px solid var(--line); padding: 0 4px; border-radius: 2px; }

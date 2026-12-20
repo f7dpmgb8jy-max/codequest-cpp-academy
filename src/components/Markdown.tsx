@@ -97,8 +97,9 @@ export function Markdown({ source, runnable = true }: { source: string; runnable
         const cells = lines[i]
           .trim()
           .replace(/^\||\|$/g, '')
+          .replace(/\\\|/g, '\u0000')
           .split('|')
-          .map((c) => c.trim());
+          .map((c) => c.trim().replace(/\u0000/g, '|'));
         if (!cells.every((c) => /^:?-+:?$/.test(c))) rows.push(cells);
         i++;
       }

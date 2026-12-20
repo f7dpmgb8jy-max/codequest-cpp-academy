@@ -19,6 +19,6 @@ export function useApplyTheme() {
   useEffect(() => {
     document.documentElement.dataset.theme = t;
     const meta = document.querySelectorAll('meta[name="theme-color"]');
-    meta.forEach((m) => m.setAttribute('content', t === 'dark' ? '#1b2230' : '#f6f7f9'));
+    meta.forEach((m) => m.setAttribute('content', t === 'dark' ? '#0d1110' : '#f2efe6'));
   }, [t]);
 }

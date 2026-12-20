@@ -138,7 +138,7 @@ export function defaultState(): AppState {
     version: SCHEMA_VERSION,
     createdAt: new Date().toISOString(),
     settings: {
-      theme: 'auto',
+      theme: 'dark',
       fontSize: 16,
       compiler: 'ce',
       compileNoticeSeen: false,
