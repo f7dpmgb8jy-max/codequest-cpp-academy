@@ -39,6 +39,20 @@ export function partProgress(s: AppState, part: CoursePart): { done: number; tot
   return { done: required.filter((st) => stepDone(s, st)).length, total: required.length };
 }
 
+/** Antal obligatoriska och valfria steg i en del. Översikt och lista använder samma räkning. */
+export function partCounts(part: CoursePart): { required: number; optional: number } {
+  const optional = part.steps.filter(isOptional).length;
+  return { required: part.steps.length - optional, optional };
+}
+
+/** Stegets nummer bland de obligatoriska stegen. Valfria steg numreras inte. */
+export function stepPosition(part: CoursePart, index: number): { n: number; of: number; optional: boolean } {
+  const { required } = partCounts(part);
+  const optional = isOptional(part.steps[index]);
+  const n = part.steps.slice(0, index + 1).filter((st) => !isOptional(st)).length;
+  return { n, of: required, optional };
+}
+
 export function markStepDone(stepId: string): void {
   update((s) => {
     s.course.done[stepId] ??= new Date().toISOString();

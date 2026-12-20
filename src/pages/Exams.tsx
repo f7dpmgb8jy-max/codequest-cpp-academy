@@ -10,7 +10,7 @@ import { buildExam, resolveExercise, type ExamPlan } from '../learning/session';
 import { ExerciseView } from '../components/exercises/ExerciseView';
 import { clearExamDrafts } from '../editor/drafts';
 
-const TYPE_LABEL: Record<ExamResult['type'], string> = { diagnostic: 'Diagnostiskt', module: 'Modulprov', weekly: 'Veckoprov', final: 'Slutprov', part: 'Delprov' };
+const TYPE_LABEL: Record<ExamResult['type'], string> = { diagnostic: 'Diagnostiskt', module: 'Modulprov', weekly: 'Veckoprov', final: 'Slutprov', part: 'Delprov', kingdom: 'Redo för Medieval Kingdom' };
 
 export function ExamsPage() {
   const s = useAppState();

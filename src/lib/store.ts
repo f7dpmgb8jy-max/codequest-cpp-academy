@@ -2,6 +2,7 @@
 // Export/import av samma JSON gör det möjligt att flytta mellan enheter.
 import { useSyncExternalStore } from 'react';
 import type { Topic } from '../content/types';
+import type { NotePage } from '../content/notes';
 
 export const STORAGE_KEY = 'codequest:v1';
 export const SCHEMA_VERSION = 2;
@@ -71,7 +72,7 @@ export interface Note {
 
 export interface ExamResult {
   id: string;
-  type: 'diagnostic' | 'module' | 'weekly' | 'final' | 'part';
+  type: 'diagnostic' | 'module' | 'weekly' | 'final' | 'part' | 'kingdom';
   refId: string; // modul-id eller nivå
   date: string;
   knowledge: number; // 0..1
@@ -132,6 +133,8 @@ export interface AppState {
   savedCode: Record<string, string>;
   workshop: WorkshopFile[];
   notes: Note[];
+  /** Anteckningsbokens sidor, importerade från en lokal JSON-fil. Lämnar aldrig enheten. */
+  importedNotes: NotePage[];
   exams: ExamResult[];
   projects: Record<string, ProjectState>;
   errorStats: Record<string, number>;
@@ -179,6 +182,7 @@ export function defaultState(): AppState {
     xpLog: [],
     xpGeneratedByDay: {},
     studySeconds: {},
+    importedNotes: [],
     savedCode: {},
     workshop: [],
     notes: [],

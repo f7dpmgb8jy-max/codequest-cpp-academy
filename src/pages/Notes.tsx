@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { NOTE_PAGES, type NotePage } from '../content/notes';
+import { allNotePages, type NotePage } from '../content/notes';
+import { applyNotesImport } from '../learning/notesImport';
 import { TOPIC_LABEL, findModule } from '../content';
 import { update, useAppState } from '../lib/store';
-import { href } from '../lib/router';
+import { href, useRoute } from '../lib/router';
 import { Markdown } from '../components/Markdown';
 import { CodeBlock } from '../components/CodeBlock';
 
 export function NotesPage() {
-  const [tab, setTab] = useState<'book' | 'own'>(NOTE_PAGES.length ? 'book' : 'own');
+  const s = useAppState();
+  const [tab, setTab] = useState<'book' | 'own'>(allNotePages(s).length ? 'book' : 'own');
   return (
     <div>
       <h1>Mina anteckningar</h1>
@@ -24,18 +26,68 @@ export function NotesPage() {
   );
 }
 
+function ImportNotes() {
+  const s = useAppState();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // Öppen från start om inga sidor finns; stängs inte av sig själv efter en import.
+  const [startOpen] = useState(() => !allNotePages(s).length);
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    const text = await file.text();
+    let result: ReturnType<typeof applyNotesImport> | null = null;
+    update((d) => {
+      result = applyNotesImport(d, text);
+    });
+    const r = result as ReturnType<typeof applyNotesImport> | null;
+    if (r?.ok) setMsg({ ok: true, text: `${r.pages.length} sidor importerades.` });
+    else setMsg({ ok: false, text: `${r?.error ?? 'Okänt fel.'} Inget har ändrats.` });
+  };
+  return (
+    <details className="card" open={startOpen}>
+      <summary>
+        <strong>Importera anteckningsboken</strong>
+      </summary>
+      <p className="small">
+        Välj JSON-filen med dina transkriberade sidor. Filen läses bara på den här enheten och sparas i webbläsarens lagring – den laddas inte upp någonstans och finns inte i
+        det publicerade repot. En ny import ersätter tidigare importerade sidor; övriga framsteg påverkas inte.
+      </p>
+      <input type="file" accept="application/json,.json" onChange={(e) => void onFile(e.target.files?.[0])} />
+      {msg && <p className={`banner ${msg.ok ? 'good' : 'bad'}`}>{msg.text}</p>}
+      {s.importedNotes.length > 0 && (
+        <button
+          className="btn danger small"
+          onClick={() => {
+            if (!confirm('Ta bort de importerade anteckningssidorna från den här enheten?')) return;
+            update((d) => void (d.importedNotes = []));
+            setMsg(null);
+          }}
+        >
+          Ta bort importerade sidor
+        </button>
+      )}
+    </details>
+  );
+}
+
 function Book() {
-  const [open, setOpen] = useState<number | null>(null);
-  if (!NOTE_PAGES.length)
+  const s = useAppState();
+  const { query } = useRoute();
+  const [open, setOpen] = useState<number | null>(() => (query.get('sida') ? Number(query.get('sida')) : null));
+  const pages = allNotePages(s);
+  if (!pages.length)
     return (
-      <div className="card">
-        <p>Transkriptionen av din anteckningsbok ingår inte i den här publicerade versionen. Den läggs till först när du godkänt att innehållet får ligga i det offentliga repot.</p>
+      <div>
+        <ImportNotes />
+        <div className="card">
+          <p className="small">Transkriptionen av din anteckningsbok ingår inte i den publicerade versionen. Importera filen ovan för att se den här, privat på din enhet.</p>
+        </div>
       </div>
     );
   return (
     <div>
+      <ImportNotes />
       <p className="muted small">Varje sida visar separat: det du skrev, det som rättats och det som lagts till. [?] markerar handstil som var svår att läsa.</p>
-      {NOTE_PAGES.map((p) => (
+      {pages.map((p) => (
         <div key={p.number} className="card">
           <button className="list-link link" style={{ width: '100%', textDecoration: 'none', color: 'inherit', padding: 0 }} onClick={() => setOpen(open === p.number ? null : p.number)}>
             <span>

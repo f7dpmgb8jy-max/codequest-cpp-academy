@@ -10,7 +10,7 @@ import { href, navigate } from '../lib/router';
 import { newSeed } from '../lib/random';
 import { completeLesson, LEVEL_NAMES } from '../learning/progress';
 import { currentLevel, resolveExercise } from '../learning/session';
-import { isOptional, markStepDone, nextStep, partProgress, repetitionItems, stepDone, toggleCheck } from '../learning/course';
+import { isOptional, markStepDone, nextStep, partCounts, partProgress, repetitionItems, stepDone, stepPosition, toggleCheck } from '../learning/course';
 import { findUnrealTask } from '../content/unreal';
 import { CodeBlock } from '../components/CodeBlock';
 import { Markdown } from '../components/Markdown';
@@ -18,6 +18,7 @@ import { ContinueCard, PartRows, STEP_ICON } from '../components/CourseOverview'
 import { ExerciseView } from '../components/exercises/ExerciseView';
 import { MissionView } from './Missions';
 import { ExamRunner } from './Exams';
+import { RelatedNotes } from '../components/RelatedNotes';
 import { ProjectDetail } from './Projects';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -51,6 +52,7 @@ export function PartPage({ id }: { id: string }) {
   const part = findPart(id);
   if (!part) return <p>Delen finns inte.</p>;
   const pr = partProgress(s, part);
+  const { optional } = partCounts(part);
   const firstOpen = part.steps.find((st) => !isOptional(st) && !stepDone(s, st));
   return (
     <div>
@@ -63,6 +65,7 @@ export function PartPage({ id }: { id: string }) {
       <div className="spread small">
         <span>
           {pr.done} av {pr.total} steg klara
+          {optional > 0 && <span className="muted"> + {optional} valfritt</span>}
         </span>
         {firstOpen && (
           <a className="btn primary small" href={href(`/steg/${firstOpen.id}`)}>
@@ -76,13 +79,14 @@ export function PartPage({ id }: { id: string }) {
       <ol className="step-list">
         {part.steps.map((st, i) => {
           const done = stepDone(s, st);
+          const pos = stepPosition(part, i);
           return (
             <li key={st.id}>
               <a className={`step-row k-${st.kind}${done ? ' done' : ''}${firstOpen?.id === st.id ? ' next' : ''}`} href={href(`/steg/${st.id}`)}>
                 <span className="step-ico">{done ? '✓' : STEP_ICON[st.kind]}</span>
                 <span className="step-main">
                   <span className="step-kind">
-                    {i + 1}. {STEP_LABEL[st.kind]}
+                    {pos.optional ? '' : `${pos.n}. `}{STEP_LABEL[st.kind]}
                   </span>
                   <span>{st.title}</span>
                 </span>
@@ -102,6 +106,7 @@ export function StepPage({ id }: { id: string }) {
   const found = findStep(id);
   if (!found) return <p>Steget finns inte. <a href={href('/kurs')}>Till kursen</a></p>;
   const { part, step, index } = found;
+  const pos = stepPosition(part, index);
   const prev = neighbour(step.id, -1);
   const next = () => goNext(step.id);
   return (
@@ -111,11 +116,11 @@ export function StepPage({ id }: { id: string }) {
           ‹ Del {part.number}: {part.title}
         </a>
         <span className="muted">
-          Steg {index + 1} av {part.steps.length}
+          {pos.optional ? `Valfritt steg · ${pos.of} obligatoriska` : `Steg ${pos.n} av ${pos.of}`}
         </span>
       </div>
       <div className="bar" style={{ margin: '6px 0 10px', height: 4 }}>
-        <span style={{ width: `${((index + 1) / part.steps.length) * 100}%` }} />
+        <span style={{ width: `${(pos.n / pos.of) * 100}%` }} />
       </div>
       <span className={`step-badge k-${step.kind}`}>
         {STEP_ICON[step.kind]} {STEP_LABEL[step.kind]}
@@ -212,6 +217,7 @@ function LearnStep({ lessonId, onNext }: { lessonId: string; onNext: () => void 
         )}
       </div>
       {/```cpp\n/.test(card.body) && <p className="fine">Kodexemplen kan du öppna i Kodverkstaden och ändra själv.</p>}
+      {last && <RelatedNotes moduleId={found.module.id} />}
     </div>
   );
 }

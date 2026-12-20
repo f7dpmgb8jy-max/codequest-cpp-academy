@@ -35,3 +35,11 @@ export interface NotePage {
 const privateFiles = import.meta.glob<{ PAGES: NotePage[] }>('./notes.private.ts', { eager: true });
 
 export const NOTE_PAGES: NotePage[] = Object.values(privateFiles)[0]?.PAGES ?? [];
+
+/** Alla anteckningssidor: inbyggda (bara lokalt, ej publicerade) och importerade från fil. Importerade vinner vid samma sidnummer. */
+export function allNotePages(s: { importedNotes?: NotePage[] }): NotePage[] {
+  const byNumber = new Map<number, NotePage>();
+  for (const p of NOTE_PAGES) byNumber.set(p.number, p);
+  for (const p of s.importedNotes ?? []) byNumber.set(p.number, p);
+  return [...byNumber.values()].sort((a, b) => a.number - b.number);
+}

@@ -4,6 +4,8 @@ import { href } from '../lib/router';
 import { useAppState } from '../lib/store';
 import { DIMENSION_LABEL, DIMENSIONS, masteryLevel, recommendedPath, skillProfile } from '../learning/profile';
 import { ExamRunner } from './Exams';
+import { kingdomReadiness, weeklyReport } from '../learning/report';
+import { formatMinutes } from '../lib/dates';
 
 function cls(level: number): string {
   if (level >= 4) return 'pill good';
@@ -15,12 +17,17 @@ function cls(level: number): string {
 export function ProfilePage({ sub }: { sub?: string }) {
   const s = useAppState();
   if (sub === 'diagnos') return <ExamRunner type="diagnostic" refId="diag" backHref="/profil" />;
+  if (sub === 'kingdom') return <ExamRunner type="kingdom" refId="p-kingdom" backHref="/profil" />;
 
   const prof = skillProfile(s);
   const topics = (Object.keys(prof) as Topic[]).sort((a, b) => masteryLevel(prof[b]) - masteryLevel(prof[a]));
   const path = recommendedPath(s).slice(0, 5);
   const diagnosed = Object.values(s.topics).some((t) => t?.diagnosed);
   const lessons = Object.keys(s.lessonsDone).length;
+  const week = weeklyReport(s);
+  const kingdom = kingdomReadiness(s);
+  const kingdomExam = [...s.exams].reverse().find((e) => e.type === 'kingdom');
+  const list = (l: Topic[], empty: string) => (l.length ? l.map((t) => TOPIC_LABEL[t]).join(', ') : empty);
 
   return (
     <div>
@@ -49,6 +56,60 @@ export function ProfilePage({ sub }: { sub?: string }) {
           </a>
         </div>
         <p className="fine">Startprovet tar cirka 10–15 minuter och blandar frågor, kodläsning och korta kodsteg. Det påverkar inte XP.</p>
+      </div>
+
+      <h2>Veckorapport</h2>
+      <div className="card">
+        <span className="lbl-head">Senaste 7 dagarna</span>
+        <div className="grid">
+          <div className="stat">
+            <div className="v">{formatMinutes(week.minutes * 60)}</div>
+            <div className="l">aktiv studietid</div>
+          </div>
+          <div className="stat">
+            <div className="v">{week.solved}</div>
+            <div className="l">helt lösta uppgifter</div>
+          </div>
+        </div>
+        <ul className="small">
+          <li>Förbättrat: {list(week.improved, 'inget mätbart än (kräver minst två försök både före och under veckan)')}</li>
+          <li>Svagt just nu: {list(week.weak, 'inget')}</li>
+          <li>Dags att repetera: {list(week.review, 'inget')}</li>
+          <li>Nästa mål: {week.nextGoal}</li>
+        </ul>
+      </div>
+
+      <h2>Redo för Medieval Kingdom?</h2>
+      <div className="card">
+        {kingdom.ready ? (
+          <p className="small">
+            <span className="pill good">Redo</span> Du har nivå 3 eller högre i alla förkunskaper till slutprojektet.
+          </p>
+        ) : (
+          <>
+            <p className="small">
+              <span className="pill warn">Inte än</span> Projektet kräver nivå 3 i if/else, logik, char, while och break. Det här saknas:
+            </p>
+            <ul className="small">
+              {kingdom.missing.map((m) => (
+                <li key={m.topic}>
+                  <a href={href(`/traning?topics=${m.topic}`)}>{TOPIC_LABEL[m.topic]}</a> – nivå {m.level} av 3
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {kingdomExam && (
+          <p className="small">
+            Senaste testet {kingdomExam.date}: {Math.round(kingdomExam.score * 100)} % – {kingdomExam.passed ? 'godkänt' : 'inte godkänt än'}.
+          </p>
+        )}
+        <div className="row">
+          <a className="btn" href={href('/profil/kingdom')}>
+            Gör testet (cirka 15 minuter)
+          </a>
+        </div>
+        <p className="fine">Testet har sex frågor och två koduppgifter som rättas med riktig kompilator. Resultatet räknas in i profilen ovan.</p>
       </div>
 
       <h2>Förmågor per ämne</h2>

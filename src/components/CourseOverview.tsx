@@ -2,7 +2,7 @@
 import { COURSE, STEP_LABEL, type StepKind } from '../content/course';
 import { useAppState } from '../lib/store';
 import { href } from '../lib/router';
-import { nextStep, partProgress, stepDone } from '../learning/course';
+import { nextStep, partProgress, stepDone, stepPosition } from '../learning/course';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -13,11 +13,12 @@ export function ContinueCard() {
   const nx = nextStep(s);
   if (!nx) return <div className="banner good">Hela kursen är klar! Fortsätt öva med repetition och i Kodverkstaden.</div>;
   const started = Object.keys(s.lessonsDone).length > 0;
+  const pos = stepPosition(nx.part, nx.index);
   return (
     <a className="big-cta" href={href(`/steg/${nx.step.id}`)}>
       <div className="card">
         <span className="lbl-head">
-          {started ? 'Fortsätt' : 'Börja här'} · Del {nx.part.number}, steg {nx.index + 1} av {nx.part.steps.length}
+          {started ? 'Fortsätt' : 'Börja här'} · Del {nx.part.number}, steg {pos.n} av {pos.of}
         </span>
         <h2 style={{ margin: '0 0 4px' }}>
           <span className="muted">{STEP_ICON[nx.step.kind]}</span> {nx.step.title}
@@ -40,7 +41,7 @@ export function PartRows({ compact = false }: { compact?: boolean }) {
     <ul className={`part-rows${compact ? ' compact' : ''}`}>
       {COURSE.map((p) => {
         const pr = partProgress(s, p);
-        const exam = p.steps.at(-1)!;
+        const exam = [...p.steps].reverse().find((st) => st.kind === 'exam')!;
         const current = nx?.part.id === p.id;
         return (
           <li key={p.id}>

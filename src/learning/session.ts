@@ -120,7 +120,7 @@ export function dailySession(s: AppState, seed = Number(localDate().replace(/-/g
 // ---------- Prov ----------
 
 export interface ExamPlan {
-  type: 'diagnostic' | 'module' | 'weekly' | 'final' | 'part';
+  type: 'diagnostic' | 'module' | 'weekly' | 'final' | 'part' | 'kingdom';
   refId: string;
   title: string;
   description: string;
@@ -153,6 +153,25 @@ export function buildExam(type: ExamPlan['type'], refId: string, s: AppState, se
     }
     items.push(...sampleFrom(r, ALL_EXERCISES.filter((e) => ['ifelse', 'while', 'logik'].includes(e.topic) && e.kind === 'write' && e.difficulty <= 3), 2));
     return { type, refId: 'diag', title: 'Diagnostiskt prov', description: 'Visar var du står i nivå 1:s ämnen. Resultatet ersätter självskattningen som startpunkt.', items };
+  }
+  if (type === 'kingdom') {
+    // En kunskapsfråga per förkunskap, en kombinerad läsuppgift och två koduppgifter i spelstil.
+    const prereq: Topic[] = ['ifelse', 'logik', 'char', 'while', 'break'];
+    const items: string[] = [];
+    for (const t of [...prereq, 'kombinera' as Topic]) {
+      const gens = generatorsForTopic(t).filter((g) => g.make(1).kind !== 'write');
+      if (gens.length) items.push(`${r.pick(gens).id}~${r.int(1, 2 ** 30)}`);
+      else items.push(...sampleFrom(r, ALL_EXERCISES.filter((e) => e.topic === t && KNOWLEDGE_KINDS.includes(e.kind)), 1));
+    }
+    const writes = (topics: Topic[]) => ALL_EXERCISES.filter((e) => topics.includes(e.topic) && (e.kind === 'write' || e.kind === 'fix') && e.difficulty >= 2 && e.difficulty <= 3);
+    items.push(...sampleFrom(r, writes(['while', 'break']), 1), ...sampleFrom(r, writes(['ifelse', 'char', 'logik']), 1));
+    return {
+      type,
+      refId: 'p-kingdom',
+      title: 'Redo för Medieval Kingdom?',
+      description: 'Kontrollerar förkunskaperna till slutprojektet: if/else, logik, char, while och break. Inga tips. Godkänt: minst 70 % på både kunskap och kod.',
+      items,
+    };
   }
   if (type === 'weekly') {
     const since = addDays(localDate(), -7);

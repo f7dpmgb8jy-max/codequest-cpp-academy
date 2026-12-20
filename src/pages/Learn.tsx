@@ -9,6 +9,7 @@ import { currentLevel, moduleProgress, nextLesson, resolveExercise } from '../le
 import { newSeed } from '../lib/random';
 import { Markdown } from '../components/Markdown';
 import { ExerciseView } from '../components/exercises/ExerciseView';
+import { RelatedNotes } from '../components/RelatedNotes';
 import { mathModuleOfExercise } from '../content/math';
 
 export function LearnPage() {
@@ -89,6 +90,7 @@ export function ModulePage({ id }: { id: string }) {
         Modul {m.number}: {m.title}
       </h1>
       <p className="muted">{m.summary}</p>
+      <RelatedNotes moduleId={m.id} />
       <p className="small">
         Din nivå i {TOPIC_LABEL[m.topic]}: <span className="pill">{LEVEL_NAMES[currentLevel(m.topic, s)]}</span>
       </p>
@@ -175,6 +177,7 @@ export function LessonPage({ id }: { id: string }) {
       <p className="muted small">
         Modul {m.number} · cirka {lesson.minutes} min
       </p>
+      <RelatedNotes moduleId={m.id} />
       <div className="md">
         <Markdown source={lesson.body} />
       </div>
