@@ -1,0 +1,17 @@
+{
+  "name": "CodeQuest – C++ Academy",
+  "short_name": "CodeQuest",
+  "description": "Personlig C++-utbildning med kodeditor, övningar och prov.",
+  "lang": "sv",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1b2230",
+  "theme_color": "#1b2230",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

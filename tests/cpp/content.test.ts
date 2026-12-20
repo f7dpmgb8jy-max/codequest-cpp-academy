@@ -1,0 +1,206 @@
+// Verifierar allt innehåll mot en riktig kompilator (g++ lokalt):
+// facit för förutse-output, referenslösningar mot testfall, att felkod verkligen är fel,
+// ifyllda luckor, sorterade rader, kodanalys (trace), visualiseringar och lektionernas kodexempel.
+import { describe, test, expect, afterAll } from 'vitest';
+import { MODULES, ALL_EXERCISES } from '../../src/content/index';
+import { GENERATORS } from '../../src/content/generators';
+import { PROJECTS } from '../../src/content/projects';
+import { NOTE_PAGES } from '../../src/content/notes';
+import { REFERENCE } from '../../src/content/reference';
+import { compareOutput, normalizeOutput, checkRequirements } from '../../src/compiler/grading';
+import { wrapProgram } from '../../src/compiler';
+import { assembleOrder } from '../../src/components/exercises/orderUtil';
+import type { Exercise, TestCase } from '../../src/content/types';
+import { runLocal, cleanup } from './harness';
+import { PROJECT_SOLUTIONS } from './projectSolutions';
+
+afterAll(cleanup);
+
+async function expectTests(code: string, tests: TestCase[], label: string) {
+  for (const t of tests) {
+    const r = await runLocal(code, t.stdin ?? '');
+    expect(r.compileErrors, `${label}: kompilerar`).toBe('');
+    expect(r.timedOut, `${label}: tidsgräns`).toBe(false);
+    const c = compareOutput(t, r.stdout);
+    expect(c.passed, `${label} stdin=${JSON.stringify(t.stdin)}: ${c.detail}\n--- output:\n${r.stdout}`).toBe(true);
+  }
+}
+
+async function failsSomeTest(code: string, tests: TestCase[], reqs: Exercise extends { requires?: infer R } ? R : never) {
+  const r0 = await runLocal(code, tests[0]?.stdin ?? '');
+  if (!r0.compiled) return true;
+  if (reqs && checkRequirements(code, reqs as never).some((x) => !x.ok)) return true;
+  for (const t of tests) {
+    const r = await runLocal(code, t.stdin ?? '');
+    if (r.timedOut || !compareOutput(t, r.stdout).passed) return true;
+  }
+  return false;
+}
+
+function fillCode(code: string, answers: string[][]) {
+  let i = 0;
+  return code.replace(/___/g, () => answers[i++][0]);
+}
+
+async function verifyExercise(ex: Exercise) {
+  switch (ex.kind) {
+    case 'predict': {
+      const r = await runLocal(wrapProgram(ex.code), ex.stdin ?? '');
+      expect(r.compileErrors, ex.id).toBe('');
+      expect(normalizeOutput(r.stdout), `${ex.id} facit`).toBe(normalizeOutput(ex.expected));
+      break;
+    }
+    case 'write': {
+      expect(ex.tests.length, ex.id).toBeGreaterThan(0);
+      await expectTests(ex.solution, ex.tests, `${ex.id} lösning`);
+      const reqs = checkRequirements(ex.solution, ex.requires);
+      expect(reqs.filter((r) => !r.ok).map((r) => r.req.label), `${ex.id} kodkrav i lösningen`).toEqual([]);
+      break;
+    }
+    case 'fix': {
+      await expectTests(ex.solution, ex.tests, `${ex.id} lösning`);
+      expect(checkRequirements(ex.solution, ex.requires).every((r) => r.ok), `${ex.id} kodkrav`).toBe(true);
+      expect(await failsSomeTest(ex.code, ex.tests, ex.requires as never), `${ex.id}: felkoden ska inte klara testerna`).toBe(true);
+      if (ex.bugLines) ex.bugLines.forEach((n) => expect(n <= ex.code.split('\n').length, `${ex.id} bugLine ${n}`).toBe(true));
+      break;
+    }
+    case 'review': {
+      if (ex.solution && ex.tests) {
+        await expectTests(ex.solution, ex.tests, `${ex.id} lösning`);
+        expect(await failsSomeTest(ex.code, ex.tests, undefined as never), `${ex.id}: AI-koden ska ha fel`).toBe(true);
+      }
+      expect(ex.statements.some((s) => s.correct), ex.id).toBe(true);
+      break;
+    }
+    case 'fill': {
+      expect((ex.code.match(/___/g) ?? []).length, `${ex.id} antal luckor`).toBe(ex.answers.length);
+      if (ex.expectedOutput !== undefined) {
+        const r = await runLocal(wrapProgram(fillCode(ex.code, ex.answers)), ex.stdin ?? '');
+        expect(r.compileErrors, ex.id).toBe('');
+        expect(normalizeOutput(r.stdout), `${ex.id} facit`).toBe(normalizeOutput(ex.expectedOutput));
+      }
+      break;
+    }
+    case 'order': {
+      if (ex.expectedOutput !== undefined) {
+        const orders = [ex.lines.map((_, i) => i), ...(ex.alternatives ?? [])];
+        for (const o of orders) {
+          const code = assembleOrder(o.map((i) => ex.lines[i]));
+          const r = await runLocal(wrapProgram(code), ex.stdin ?? '');
+          expect(r.compileErrors, `${ex.id} ${o}`).toBe('');
+          expect(normalizeOutput(r.stdout), `${ex.id} ordning ${o}`).toBe(normalizeOutput(ex.expectedOutput));
+        }
+      }
+      break;
+    }
+    case 'trace': {
+      // Lägger in en utskrift efter rad N för rader med etiketten "Efter rad N".
+      const lines = ex.code.split('\n');
+      for (const row of ex.rows) {
+        const m = /Efter rad (\d+)/.exec(row.label);
+        if (!m) continue;
+        const n = Number(m[1]);
+        const instrumented = [...lines.slice(0, n), `cout << "@@" << ${row.variable} << "@@" << endl; return 0;`, ...lines.slice(n)].join('\n');
+        const r = await runLocal(wrapProgram(instrumented));
+        expect(r.compileErrors, `${ex.id} ${row.label}`).toBe('');
+        const got = /@@(.*)@@/.exec(r.stdout)?.[1];
+        expect(got, `${ex.id} ${row.label} ${row.variable}`).toBe(row.answer);
+      }
+      break;
+    }
+    case 'visualize': {
+      const r = await runLocal(wrapProgram(ex.code), ex.stdin ?? '');
+      expect(r.compileErrors, ex.id).toBe('');
+      const last = ex.steps[ex.steps.length - 1];
+      expect(normalizeOutput(last.output), `${ex.id} visualiseringens output`).toBe(normalizeOutput(r.stdout));
+      ex.steps.forEach((s) => expect(s.line <= ex.code.split('\n').length, `${ex.id} steg-rad`).toBe(true));
+      ex.checkpoints.forEach((c) => expect(c.atStep < ex.steps.length, `${ex.id} checkpoint`).toBe(true));
+      break;
+    }
+    case 'mcq':
+      expect(ex.correct.length, ex.id).toBeGreaterThan(0);
+      ex.correct.forEach((c) => expect(c < ex.options.length, ex.id).toBe(true));
+      break;
+    case 'explain':
+      expect(ex.checklist.length, ex.id).toBeGreaterThan(0);
+      break;
+  }
+}
+
+test('unika id:n', () => {
+  const ids = ALL_EXERCISES.map((e) => e.id);
+  expect(ids.length).toBe(new Set(ids).size);
+});
+
+for (const m of MODULES) {
+  describe(`${m.id} ${m.title}`, () => {
+    for (const ex of m.exercises) {
+      test(`${ex.id} (${ex.kind}) ${ex.title}`, () => verifyExercise(ex));
+    }
+    for (const l of m.lessons) {
+      test(`lektion ${l.id}: kodexempel kompilerar`, async () => {
+        const blocks = [...l.body.matchAll(/```cpp\n([\s\S]*?)```/g)].map((x) => x[1]);
+        for (const b of blocks) {
+          const r = await runLocal(wrapProgram(b), '1\n2\n3\n0\nq\n');
+          expect(r.compileErrors, `${l.id}:\n${b}`).toBe('');
+        }
+      });
+    }
+  });
+}
+
+describe('generatorer', () => {
+  for (const g of GENERATORS) {
+    test(`${g.id}: 25 frön ger korrekt facit`, async () => {
+      for (let seed = 1; seed <= 25; seed++) {
+        const ex = g.make(seed * 7919);
+        expect(ex.generator).toBe(g.id);
+        await verifyExercise(ex);
+      }
+    });
+  }
+});
+
+describe('projekt', () => {
+  for (const p of PROJECTS) {
+    test(`${p.id}: referenslösning klarar alla delmål`, async () => {
+      const sol = PROJECT_SOLUTIONS[p.id];
+      expect(sol, `${p.id} saknar referenslösning`).toBeTruthy();
+      for (const ms of p.milestones) {
+        await expectTests(sol, ms.tests, `${p.id}/${ms.id}`);
+        const reqs = checkRequirements(sol, ms.requires);
+        expect(reqs.filter((r) => !r.ok).map((r) => r.req.label), `${p.id}/${ms.id} kodkrav`).toEqual([]);
+      }
+    });
+  }
+});
+
+describe('mina anteckningar', () => {
+  // Transkriptionen är privat (notes.private.ts, inte incheckad) och kan saknas, t.ex. i CI.
+  if (!NOTE_PAGES.length) test.skip('ingen privat transkription finns', () => {});
+  for (const page of NOTE_PAGES) {
+    test(`sida ${page.number}: korrigerad kod kompilerar och ger angiven output`, async () => {
+      for (const ex of page.corrected) {
+        const r = await runLocal(wrapProgram(ex.code), ex.stdin ?? '');
+        expect(r.compileErrors, `sida ${page.number}: ${ex.title}`).toBe('');
+        if (ex.output !== undefined) expect(normalizeOutput(r.stdout), `sida ${page.number}: ${ex.title}`).toBe(normalizeOutput(ex.output));
+      }
+    });
+  }
+});
+
+describe('referensbibliotek', () => {
+  test('alla exempel kompilerar', async () => {
+    for (const e of REFERENCE) {
+      const r = await runLocal(wrapProgram(e.example), e.stdin ?? '');
+      expect(r.compileErrors, e.term).toBe('');
+      if (e.output !== undefined) expect(normalizeOutput(r.stdout), e.term).toBe(normalizeOutput(e.output));
+    }
+  });
+});
+
+test('hänvisningar till moduler finns', async () => {
+  const { findModule } = await import('../../src/content/index');
+  for (const e of REFERENCE) expect(findModule(e.module), e.term).toBeTruthy();
+  for (const p of NOTE_PAGES) p.relatedModules.forEach((m) => expect(findModule(m), `sida ${p.number}`).toBeTruthy());
+});

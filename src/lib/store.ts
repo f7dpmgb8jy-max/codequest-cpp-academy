@@ -1,0 +1,273 @@
+// Lokal lagring av all studiedata. En enda JSON-post i localStorage (versionerad).
+// Export/import av samma JSON gör det möjligt att flytta mellan enheter.
+import { useSyncExternalStore } from 'react';
+import type { Topic } from '../content/types';
+
+export const STORAGE_KEY = 'codequest:v1';
+export const SCHEMA_VERSION = 1;
+
+export interface Attempt {
+  at: string; // ISO-tid
+  exerciseId: string;
+  baseId: string; // generator-id eller samma som exerciseId
+  topic: Topic;
+  also?: Topic[];
+  kind: string;
+  difficulty: number;
+  score: number; // 0..1
+  hints: number;
+  solutionViewed: boolean;
+  /** Var i appen: lektion, träning, dagens pass, prov. */
+  context: 'lesson' | 'practice' | 'daily' | 'exam' | 'project';
+  error?: string; // felkategori vid kompileringsfel
+}
+
+export interface Srs {
+  interval: number; // dagar
+  due: string; // YYYY-MM-DD
+  ease: number;
+}
+
+export interface TopicState {
+  knowledge: number; // 0..1, glidande medelvärde av kunskapsfrågor
+  practical: number; // 0..1, glidande medelvärde av koduppgifter
+  nKnowledge: number;
+  nPractical: number;
+  independentSolves: number;
+  difficulty: number; // aktuell rekommenderad svårighetsgrad 1..5
+  rightStreak: number;
+  wrongStreak: number;
+  lastPracticed: string | null;
+  srs: Srs | null;
+  diagnosed: number | null; // nivå 0..5 från diagnostiskt prov
+}
+
+export interface ExerciseStatus {
+  tries: number;
+  best: number;
+  solved: boolean;
+  independent: boolean;
+  solutionViewed: boolean;
+  lastAt: string;
+}
+
+export interface WorkshopFile {
+  id: string;
+  name: string;
+  code: string;
+  stdin: string;
+  updatedAt: string;
+}
+
+export interface Note {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExamResult {
+  id: string;
+  type: 'diagnostic' | 'module' | 'weekly' | 'final';
+  refId: string; // modul-id eller nivå
+  date: string;
+  knowledge: number; // 0..1
+  practical: number | null; // 0..1, null om inga praktiska uppgifter
+  score: number;
+  passed: boolean;
+  perTopic: Partial<Record<Topic, number>>;
+}
+
+export interface ProjectState {
+  code: string;
+  milestonesDone: Record<string, string>;
+  plan: Record<number, string>;
+  completedAt?: string;
+}
+
+export interface Settings {
+  theme: 'auto' | 'light' | 'dark';
+  fontSize: number;
+  compiler: 'ce' | 'wandbox';
+  compileNoticeSeen: boolean;
+  dailyMinutes: number;
+  daysPerWeek: number;
+  showStreak: boolean;
+  selfAssessment: Partial<Record<Topic, number>>;
+}
+
+export interface AppState {
+  version: number;
+  createdAt: string;
+  settings: Settings;
+  lessonsDone: Record<string, string>;
+  attempts: Attempt[];
+  exercises: Record<string, ExerciseStatus>;
+  topics: Partial<Record<Topic, TopicState>>;
+  xp: number;
+  xpLog: { at: string; amount: number; reason: string }[];
+  xpGeneratedByDay: Record<string, number>;
+  studySeconds: Record<string, number>;
+  savedCode: Record<string, string>;
+  workshop: WorkshopFile[];
+  notes: Note[];
+  exams: ExamResult[];
+  projects: Record<string, ProjectState>;
+  errorStats: Record<string, number>;
+  milestones: Record<string, string>;
+  lastLocation: { path: string; title: string } | null;
+}
+
+/** Självskattning från projektbeskrivningen (0–5). Används som startpunkt, inte som bevis. */
+export const DEFAULT_SELF_ASSESSMENT: Partial<Record<Topic, number>> = {
+  variabler: 4,
+  io: 4,
+  operatorer: 3,
+  ifelse: 3,
+  logik: 1,
+  char: 1,
+  for: 2,
+  while: 2,
+  break: 2,
+  kombinera: 1,
+};
+
+export function defaultState(): AppState {
+  return {
+    version: SCHEMA_VERSION,
+    createdAt: new Date().toISOString(),
+    settings: {
+      theme: 'auto',
+      fontSize: 16,
+      compiler: 'ce',
+      compileNoticeSeen: false,
+      dailyMinutes: 45,
+      daysPerWeek: 4,
+      showStreak: false,
+      selfAssessment: { ...DEFAULT_SELF_ASSESSMENT },
+    },
+    lessonsDone: {},
+    attempts: [],
+    exercises: {},
+    topics: {},
+    xp: 0,
+    xpLog: [],
+    xpGeneratedByDay: {},
+    studySeconds: {},
+    savedCode: {},
+    workshop: [],
+    notes: [],
+    exams: [],
+    projects: {},
+    errorStats: {},
+    milestones: {},
+    lastLocation: null,
+  };
+}
+
+/** Fyller i saknade fält så att äldre sparfiler fungerar med nyare appversioner. */
+export function migrate(raw: unknown): AppState {
+  const base = defaultState();
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<AppState>;
+  return {
+    ...base,
+    ...r,
+    version: SCHEMA_VERSION,
+    settings: { ...base.settings, ...(r.settings ?? {}) },
+  } as AppState;
+}
+
+function load(): AppState {
+  try {
+    const txt = localStorage.getItem(STORAGE_KEY);
+    return txt ? migrate(JSON.parse(txt)) : defaultState();
+  } catch {
+    return defaultState();
+  }
+}
+
+let state: AppState = typeof localStorage !== 'undefined' ? load() : defaultState();
+const listeners = new Set<() => void>();
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let saveError: string | null = null;
+
+function persist() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      saveError = null;
+    } catch (e) {
+      saveError = 'Kunde inte spara (lagringen kan vara full). Exportera en säkerhetskopia.';
+      console.error(e);
+    }
+  }, 250);
+}
+
+export function flushSave() {
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      /* visas via saveError */
+    }
+  }
+}
+
+export function getSaveError() {
+  return saveError;
+}
+
+export function getState(): AppState {
+  return state;
+}
+
+/** Uppdaterar tillståndet med en mutation på en kopia. */
+export function update(mutator: (draft: AppState) => void) {
+  const draft = structuredClone(state);
+  mutator(draft);
+  if (draft.attempts.length > 3000) draft.attempts = draft.attempts.slice(-3000);
+  if (draft.xpLog.length > 500) draft.xpLog = draft.xpLog.slice(-500);
+  state = draft;
+  persist();
+  listeners.forEach((l) => l());
+}
+
+export function replaceState(next: AppState) {
+  state = next;
+  persist();
+  listeners.forEach((l) => l());
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+export function useAppState(): AppState {
+  return useSyncExternalStore(subscribe, getState, getState);
+}
+
+export function exportJson(): string {
+  return JSON.stringify({ app: 'codequest-cpp-academy', exportedAt: new Date().toISOString(), state }, null, 1);
+}
+
+export function importJson(text: string): AppState {
+  const parsed = JSON.parse(text);
+  const raw = parsed && parsed.app === 'codequest-cpp-academy' ? parsed.state : parsed;
+  if (!raw || typeof raw !== 'object' || !('settings' in raw)) {
+    throw new Error('Filen ser inte ut som en CodeQuest-säkerhetskopia.');
+  }
+  return migrate(raw);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSave();
+  });
+}
