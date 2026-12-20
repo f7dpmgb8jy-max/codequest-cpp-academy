@@ -2,7 +2,7 @@
 // (lektioner, övningar), uppdragen och projekten så att inget behöver skrivas två gånger.
 // Ordning per modul: lär dig → några lätta frågor → (nästa lektion …) → skriv kod →
 // svårare övningar → repetition. Varje del slutar med stort prov (om något) och delprov.
-import { MODULES, findModule } from './index';
+import { findModule } from './index';
 import { MISSIONS } from './missions';
 import type { Exercise, ExerciseKind, Topic } from './types';
 
