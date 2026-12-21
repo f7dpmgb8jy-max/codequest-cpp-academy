@@ -28,14 +28,21 @@ const VisualizePage = lazy(() => import('./pages/Visualize').then((m) => ({ defa
 const ReviewPage = lazy(() => import('./pages/Review').then((m) => ({ default: m.ReviewPage })));
 const MathPage = lazy(() => import('./pages/Math').then((m) => ({ default: m.MathPage })));
 const ProfilePage = lazy(() => import('./pages/Profile').then((m) => ({ default: m.ProfilePage })));
+const CreatePage = lazy(() => import('./pages/Create').then((m) => ({ default: m.CreatePage })));
+const DebugPage = lazy(() => import('./pages/Debugging').then((m) => ({ default: m.DebugPage })));
+const ExplainPage = lazy(() => import('./pages/FreeText').then((m) => ({ default: m.FreeTextPage })));
+const HelpInfoPage = lazy(() => import('./pages/HelpInfo').then((m) => ({ default: m.HelpInfoPage })));
 const SettingsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SettingsPage })));
 
 const NAV: { path: string; label: string; short?: string; ico: string; tab: boolean }[] = [
   { path: '/', label: 'Hem', ico: '⌂', tab: true },
   { path: '/kurs', label: 'Kursen', ico: '▶', tab: true },
-  { path: '/kod', label: 'Kodverkstad', short: 'Kod', ico: '{}', tab: true },
+  { path: '/kod', label: 'Studio', ico: '{}', tab: true },
   { path: '/traning', label: 'Träning', ico: '◆', tab: true },
   { path: '/mer', label: 'Mer', ico: '…', tab: true },
+  { path: '/felsok', label: 'Felsökning', ico: '⚠', tab: false },
+  { path: '/skapa', label: 'Skapa kod', ico: '+', tab: false },
+  { path: '/forklara', label: 'Förklara med egna ord', ico: '”', tab: false },
   { path: '/misstag', label: 'Mina misstag', ico: '↺', tab: false },
   { path: '/matte', label: 'Spelmatematik', ico: '∑', tab: false },
   { path: '/granska', label: 'Granska kod (AI-utvecklarläge)', ico: '⌕', tab: false },
@@ -44,6 +51,7 @@ const NAV: { path: string; label: string; short?: string; ico: string; tab: bool
   { path: '/projekt', label: 'Projekt', ico: '⚑', tab: false },
   { path: '/anteckningar', label: 'Mina anteckningar', ico: '✎', tab: false },
   { path: '/referens', label: 'Referens', ico: '?', tab: false },
+  { path: '/hjalpen', label: 'Hjälpen och AI', ico: 'i', tab: false },
   { path: '/installningar', label: 'Inställningar', ico: '⚙', tab: false },
 ];
 
@@ -133,6 +141,18 @@ export function App() {
       break;
     case 'kod':
       page = <WorkshopPage id={parts[1]} />;
+      break;
+    case 'skapa':
+      page = <CreatePage />;
+      break;
+    case 'felsok':
+      page = <DebugPage id={parts[1]} />;
+      break;
+    case 'forklara':
+      page = <ExplainPage id={parts[1]} />;
+      break;
+    case 'hjalpen':
+      page = <HelpInfoPage />;
       break;
     case 'projekt':
       page = <ProjectsPage id={parts[1]} />;

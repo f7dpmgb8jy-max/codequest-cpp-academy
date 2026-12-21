@@ -10,11 +10,19 @@ const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
 
 export function parseDiagnostics(text: string): Diagnostic[] {
   const out: Diagnostic[] = [];
+  let caller: RegExpExecArray | null = null;
+  let inLibrary: string | null = null;
   for (const raw of text.split('\n')) {
-    const line = stripAnsi(raw).trim();
+    // Compiler Explorer lägger projektets övriga filer i /app/.
+    const line = stripAnsi(raw).trim().replace(/^\/app\//, '');
+    caller ??= /^([^\s:/]+):(\d+):(\d+):\s+required from here/.exec(line);
     const m = DIAG_RE.exec(line);
     if (m) {
-      if (m[1].startsWith('/')) continue; // Rader i standardbibliotekets egna filer.
+      if (m[1].startsWith('/')) {
+        // Rader i standardbibliotekets egna filer.
+        if (/error/.test(m[4])) inLibrary ??= m[5];
+        continue;
+      }
       const sev = m[4] === 'fatal error' ? 'error' : (m[4] as Diagnostic['severity']);
       const d: Diagnostic = { line: Number(m[2]), column: Number(m[3]), severity: sev, message: m[5] };
       if (!MAIN_NAMES.includes(m[1])) d.file = m[1];
@@ -28,6 +36,8 @@ export function parseDiagnostics(text: string): Diagnostic[] {
       if (!out.some((x) => x.message === d.message)) out.push(d);
     }
   }
+  // Felet märks ibland först inne i biblioteket, till exempel när sort får något som inte kan jämföras.
+  if (inLibrary && caller && !out.some((d) => d.severity === 'error')) out.push({ line: Number(caller[2]), column: Number(caller[3]), severity: 'error', message: inLibrary, ...(MAIN_NAMES.includes(caller[1]) ? {} : { file: caller[1] }) });
   return out;
 }
 

@@ -227,3 +227,95 @@ export const FREE_QUESTIONS: FreeQuestion[] = [
 ];
 
 export const findFreeQuestion = (id: string) => FREE_QUESTIONS.find((q) => q.id === id);
+
+/** Matriser för kursens "förklara med egna ord"-uppgifter. */
+export const EXPLAIN_RUBRICS: Record<string, Rubric> = {
+  'm01-e10': {
+    ideas: [
+      { label: 'iostream behövs för cout', any: ['iostream', 'bibliotek', 'inklude'] },
+      { label: 'using namespace std slipper std::', any: ['std', 'namespace', 'slipp'] },
+      { label: 'Programmet börjar i main', any: ['main[^.]*(börjar|start|körs)', '(börjar|start)[^.]*main'] },
+      { label: 'cout skriver ut, endl byter rad', any: ['(skriver|skriv) ut', 'cout[^.]*(skriv|visa)', 'endl'] },
+      { label: 'return 0 = allt gick bra', any: ['return(erar)? 0[^.]*', '0[^.]*(lycka|bra|slut|avslut)'] },
+    ],
+    misconceptions: [{ label: 'Programmet börjar inte på rad 1', any: ['(börjar|startar) (på|med) (rad 1|include|första raden)'], why: 'Körningen börjar i main, var i filen den än står. #include körs inte, det läses in före kompileringen.' }],
+    model: 'Se modellsvaret.', followUp: 'Vad händer om du tar bort using namespace std;?',
+  },
+  'm06-e18': {
+    ideas: [
+      { label: 'Separata if kontrolleras alla', any: ['(båda|alla|var för sig|oberoende|separat)[^.]*', 'variant 1[^.]*(båda|alla|oberoende)'] },
+      { label: 'I en kedja körs bara det första sanna', any: ['(bara|endast)[^.]*(en|första|rik)', 'hoppa(r|s)[^.]*över', 'else[^.]*(om|bara)[^.]*(inte|falsk)'] },
+      { label: 'När man väljer vilken', any: ['(använd|välj|passar|när)[^.]*(samtidigt|utesluter|flera|bara en|en av)'] },
+    ],
+    misconceptions: [{ label: 'De gör inte alltid samma sak', any: ['(ingen skillnad|gör samma sak|spelar ingen roll)'], why: 'Med 150 guld och nivå 12 skriver variant 1 båda titlarna, variant 2 bara den första.' }],
+    model: 'Se modellsvaret.', followUp: 'Vad skriver varje variant för en spelare med 50 guld och nivå 12?',
+  },
+  'm08-e13': {
+    ideas: [
+      { label: "'A' och 'a' är olika tecken", any: ['(stor|stora|liten|små)[^.]*(bokst|a\\b)', 'olika (tecken|bokst|koder)', "'a' och 'a'", 'skiljer'] },
+      { label: 'Ett sätt: godta båda', any: ['\\|\\|', 'eller', 'båda'] },
+      { label: 'Ett annat sätt: gör om till liten bokstav', any: ['tolower', 'toupper', '(gör|omvandla|ändra)[^.]*(liten|små|stor)', 'ändra menyn', 'skriv[^.]*liten'] },
+    ],
+    misconceptions: [{ label: 'Det är inget fel på cin', any: ['cin (är fel|läser fel|fungerar inte)'], why: 'cin läser A korrekt. Det är jämförelsen med a som är falsk.' }],
+    model: 'Se modellsvaret.', followUp: 'Vad hade hänt om villkoret var choice = \'a\'?',
+  },
+  'm09-e19': {
+    ideas: [
+      { label: 'Villkoret hp > 50', any: ['(så länge|tills|medan|större|under|mer än)[^.]*50', 'hp ?> ?50'] },
+      { label: 'hp minskar med 20 varje varv', any: ['(minska|drar?|-=?|tar bort|ned|mindre)[^.]*20', '20[^.]*(mindre|varje|bort)'] },
+      { label: 'Tre varv', any: ['\\b(3|tre)\\b'] },
+      { label: 'Utskriften är 3 40', any: ['3 (och )?40', '\\b40\\b'] },
+    ],
+    misconceptions: [{ label: 'Loopen slutar inte på 60', any: ['(slutar|stannar|blir)[^.]*60', '2 varv|två varv'], why: '60 är större än 50, så det blir ett varv till. Då blir hp 40.' }],
+    model: 'Se modellsvaret.', followUp: 'Vad skrivs ut om villkoret är hp >= 40?',
+  },
+  'm12-e07': {
+    ideas: [
+      { label: 'Variabler med startvärden', any: ['(gold|guld)[^.]*', 'variab'] },
+      { label: 'En while-loop', any: ['while', 'loop'] },
+      { label: 'Kontroll av att guldet räcker', any: ['>=', 'råd', 'räcker', 'tillräckligt', 'för lite'] },
+      { label: 'Priset ökar efter varje köp', any: ['(kost|pris|cost)[^.]*(\\+|öka|höj|20|mer|dyr)'] },
+      { label: 'Något händer efter loopen', any: ['(efter|slut)[^.]*(loop|skriv|visa)', 'till sist', 'sen skriv'] },
+    ],
+    misconceptions: [], model: 'Se modellsvaret.', followUp: 'Vilka tre värden på guld skulle du testa först?',
+  },
+  'm14-e07': {
+    ideas: [
+      { label: 'Fördel: alla funktioner når värdena', any: ['(alla|lätt|enkel|överallt|slipp)[^.]*(når|kommer åt|använd|parametr|åtkomst|skicka)', 'fördel'] },
+      { label: 'Nackdel: svårt att veta vem som ändrat', any: ['(svår|vem som helst|vilken (funktion )?som helst|överallt|råka)[^.]*(ändra|spår|veta|fel|hitta)', 'ändra[^.]*(var|överallt)'] },
+      { label: 'Bättre: parametrar eller struct', any: ['parameter', 'parametr', 'struct', 'referens', 'skicka', 'i main'] },
+    ],
+    misconceptions: [{ label: 'Globala variabler är inte snabbare eller säkrare', any: ['global[^.]*(säkrare|bäst|snabbare)'], why: 'Problemet är att all kod kan ändra dem, så fel blir svåra att spåra.' }],
+    model: 'Se modellsvaret.', followUp: 'Varför är en global const okej?',
+  },
+  'm19-e08': {
+    ideas: [
+      { label: 'a får en kopia', any: ['kopi'] },
+      { label: 'b ändrar originalet', any: ['original', 'ändra[^.]*(riktig|på riktigt|spelaren|utanför)', 'referens'] },
+      { label: 'c får bara läsa', any: ['(bara|endast)[^.]*läs', 'inte (få )?ändra', 'const[^.]*(läs|inte|skydd)'] },
+      { label: 'När de används', any: ['(använd|till exempel|t\\.?ex|när)[^.]*(skada|damage|skriv|print|visa|ändra|läsa|stor)'] },
+    ],
+    misconceptions: [{ label: '& gör ingen kopia', any: ['& (gör|skapar|blir)[^.]*kopia'], why: '& gör tvärtom: funktionen arbetar med originalet utan att kopiera.' }],
+    model: 'Se modellsvaret.', followUp: 'Vilken av dem väljer du för en funktion som skriver ut spelarens status?',
+  },
+  'm20-e08': {
+    ideas: [
+      { label: 'Nämner funktionen', any: ['buyitem', 'funktionen'] },
+      { label: 'Villkoret: inventariet har plats', any: ['size', '10', 'full', 'plats', 'max'] },
+      { label: 'Vad som händer när det är fullt', any: ['(full)[^.]*(false|inte|avbryt|nej|ingen)', 'return(era)? false', 'guld[^.]*inte', 'inte[^.]*(köp|dra)'] },
+      { label: 'Begränsar ändringen', any: ['(ändra|rör) (inget|inte|bara)', 'inget annat', 'bara den'] },
+      { label: 'Ber om förklaring eller test', any: ['förklara', 'test', 'exempel'] },
+    ],
+    misconceptions: [], model: 'Se modellsvaret.', followUp: 'Vilka två testfall visar att ändringen fungerar?',
+  },
+  'm21-e02': {
+    ideas: [
+      { label: 'En struct för uppdraget', any: ['struct', 'quest'] },
+      { label: 'En lista med uppdrag', any: ['vector', 'lista', 'array'] },
+      { label: 'Funktioner', any: ['funktion', 'void', '\\w+\\('] },
+      { label: 'Referens där något ändras', any: ['&', 'referens'] },
+      { label: 'main med meny eller loop', any: ['main', 'meny', 'loop', 'while'] },
+    ],
+    misconceptions: [], model: 'Se modellsvaret.', followUp: 'Vad händer om spelaren hämtar samma belöning två gånger?',
+  },
+};

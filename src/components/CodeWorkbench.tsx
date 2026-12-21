@@ -5,6 +5,7 @@ import { activeBackend, copyForOnlineGdb, runCode, type RunResult } from '../com
 import { OutputView } from './OutputView';
 import { update } from '../lib/store';
 import { explainDiagnostic } from '../compiler/explain';
+import { ErrorHelp } from './assist/ErrorHelp';
 
 interface Props {
   code: string;
@@ -21,6 +22,10 @@ interface Props {
   minHeight?: number;
   /** Kodförslag (av i prov). */
   autocomplete?: boolean;
+  /** Högsta hjälpnivå just nu, och vad som ska hända när hjälp används. */
+  help?: { max: number; onUse: (level: number) => void };
+  /** Räkna kompileringsfel i statistiken. Av när koden är trasig med flit. */
+  countErrors?: boolean;
 }
 
 export function recordCompileErrors(r: RunResult) {
@@ -31,9 +36,10 @@ export function recordCompileErrors(r: RunResult) {
   });
 }
 
-export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, stdinHint, actions, externalResult, highlightLines, minHeight, autocomplete = true }: Props) {
+export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, stdinHint, actions, externalResult, highlightLines, minHeight, autocomplete = true, help, countErrors = true }: Props) {
   const editor = useRef<CodeEditorHandle>(null);
   const [running, setRunning] = useState(false);
+  const stop = useRef<AbortController | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
   const [copied, setCopied] = useState('');
   const shown = externalResult ?? result;
@@ -43,8 +49,9 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
   async function run() {
     setRunning(true);
     setResult(null);
-    const r = await runCode({ code, stdin });
-    recordCompileErrors(r);
+    stop.current = new AbortController();
+    const r = await runCode({ code, stdin }, stop.current.signal);
+    if (countErrors) recordCompileErrors(r);
     setResult(r);
     setRunning(false);
   }
@@ -80,6 +87,11 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
         <button className={actions ? 'btn' : 'btn primary'} onClick={run} disabled={running}>
           {running ? 'Kör…' : 'Kör ▶'}
         </button>
+        {running && (
+          <button className="btn" onClick={() => stop.current?.abort()}>
+            Stoppa
+          </button>
+        )}
         {actions}
         <button className="btn" onClick={copy}>
           Kopiera
@@ -102,7 +114,9 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
         Körs via {backend.name} ({backend.host}) – koden skickas dit för att kompileras och köras. {copied}
       </p>
       {running && <div className="output muted">Kompilerar och kör…</div>}
-      {shown && !running && <OutputView result={shown} />}
+      {shown && !running && <OutputView result={shown} plain={autocomplete} />}
+      {/* I prov finns ingen felsökningshjälp utöver kompilatorns eget besked. */}
+      {shown && !running && autocomplete && <ErrorHelp key={`${shown.durationMs}-${shown.backend}-${shown.compilerOutput.length}`} result={shown} code={code} stdin={stdin} onApply={onChange} onGoTo={(l) => editor.current?.goTo(l)} maxLevel={help?.max} onLevel={help?.onUse} />}
     </div>
   );
 }

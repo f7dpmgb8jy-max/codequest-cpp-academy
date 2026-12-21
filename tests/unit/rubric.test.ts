@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { FREE_QUESTIONS } from '../../src/content/freeText';
+import { ALL_EXERCISES } from '../../src/content';
+import { EXPLAIN_RUBRICS, FREE_QUESTIONS } from '../../src/content/freeText';
 import { assessByRules } from '../../src/intel/rubric';
 
 describe('bedömning med egna ord', () => {
@@ -12,6 +13,15 @@ describe('bedömning med egna ord', () => {
       expect(v(q.rubric.model), 'modellsvaret').toBe('ratt');
     });
   }
+  test('alla förklara-uppgifter i kursen har en matris, och modellsvaret täcker den', () => {
+    for (const e of ALL_EXERCISES) {
+      if (e.kind !== 'explain') continue;
+      expect(EXPLAIN_RUBRICS[e.id], e.id).toBeDefined();
+      const a = assessByRules(EXPLAIN_RUBRICS[e.id], e.modelAnswer);
+      expect([e.id, a.missing, a.misconceptions]).toEqual([e.id, [], []]);
+      expect(assessByRules(EXPLAIN_RUBRICS[e.id], 'jag vet inte riktigt vad det gör').verdict).not.toBe('ratt');
+    }
+  });
   test('korta svar, "vet inte" och helt andra svar ger osäker, aldrig rätt', () => {
     for (const a of ['', 'ja', 'vet inte riktigt', 'jag gillar pannkakor med sylt', 'asdf asdf asdf asdf'])
       expect(assessByRules(FREE_QUESTIONS[0].rubric, a).verdict).toBe('osaker');

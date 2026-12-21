@@ -1,12 +1,23 @@
 import type { RunResult } from '../compiler';
+import { classifyResult } from '../compiler/classify';
 import { explainDiagnostic, explainRuntime } from '../compiler/explain';
 
-export function OutputView({ result }: { result: RunResult }) {
+const SHOWN = 20_000;
+
+/** plain: visa bara kompilatorns egna ord. Förklaringen finns då i felsökningshjälpen bredvid. */
+export function OutputView({ result, plain = false }: { result: RunResult; plain?: boolean }) {
+  if (result.stopped) {
+    return (
+      <div className="output muted">
+        <strong>Stoppad.</strong> {classifyResult(result).what}
+      </div>
+    );
+  }
   if (result.phase === 'service') {
     return (
       <div className="output warn">
-        <strong>Kunde inte köra koden.</strong> {result.serviceMessage}
-        <p className="fine">Inget resultat visas eftersom koden inte kompilerades. Du kan använda knappen OnlineGDB under tiden.</p>
+        <strong>{result.timedOut ? 'Tidsgränsen löpte ut.' : 'Kunde inte köra koden.'}</strong> {result.serviceMessage}
+        <p className="fine">Inget resultat visas eftersom {result.timedOut ? 'tjänsten aldrig svarade' : 'koden inte kompilerades'}. Du kan använda knappen OnlineGDB under tiden.</p>
       </div>
     );
   }
@@ -14,16 +25,20 @@ export function OutputView({ result }: { result: RunResult }) {
     const errors = result.diagnostics.filter((d) => d.severity === 'error');
     return (
       <div className="output error">
-        <strong>Kompileringsfel</strong> <span className="fine">– programmet kördes inte.</span>
+        <strong>{classifyResult(result).label}</strong> <span className="fine">– programmet kördes inte.</span>
         <ul className="diag-list">
           {errors.slice(0, 6).map((d, i) => {
             const ex = explainDiagnostic(d);
             return (
               <li key={i}>
                 <div>
-                  <span className="pill bad">Rad {d.line}</span> <code>{d.message}</code>
+                  <span className="pill bad">
+                    {d.file ? `${d.file} ` : ''}
+                    {d.line > 0 ? `Rad ${d.line}` : 'Länkning'}
+                  </span>{' '}
+                  <code>{d.message}</code>
                 </div>
-                {ex && (
+                {ex && !plain && (
                   <div className="explain">
                     <strong>{ex.title}:</strong> {ex.text}
                   </div>
@@ -37,7 +52,7 @@ export function OutputView({ result }: { result: RunResult }) {
           <summary>Kompilatorns fullständiga meddelande</summary>
           <pre className="raw">{result.compilerOutput}</pre>
         </details>
-        <p className="fine">Förklaringarna är fördefinierade tolkningar av vanliga felmeddelanden, inte AI. Det första felet är oftast viktigast.</p>
+        <p className="fine">{plain ? 'Det första felet är oftast viktigast.' : 'Förklaringarna är fördefinierade tolkningar av vanliga felmeddelanden, inte AI. Det första felet är oftast viktigast.'}</p>
       </div>
     );
   }
@@ -51,14 +66,15 @@ export function OutputView({ result }: { result: RunResult }) {
           {result.backend} · {(result.durationMs / 1000).toFixed(1)} s{result.exitCode !== null ? ` · kod ${result.exitCode}` : ''}
         </span>
       </div>
-      <pre className="stdout">{result.stdout || <span className="muted">(ingen output)</span>}</pre>
+      <pre className="stdout">{result.stdout.slice(0, SHOWN) || <span className="muted">(ingen output)</span>}</pre>
+      {result.stdout.length > SHOWN && <p className="fine">Bara de första {SHOWN.toLocaleString('sv-SE')} tecknen visas.</p>}
       {result.stderr && (
         <>
           <div className="fine">Standard error:</div>
           <pre className="stderr">{result.stderr}</pre>
         </>
       )}
-      {runtime && <p className="explain">{runtime}</p>}
+      {runtime && !plain && <p className="explain">{runtime}</p>}
       {warnings.length > 0 && (
         <details>
           <summary>{warnings.length} varning(ar) från kompilatorn</summary>

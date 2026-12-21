@@ -69,6 +69,14 @@ describe('flera filer', () => {
     expect(d).toMatchObject({ file: 'player.cpp', line: 1, column: 25 });
     expect(parseDiagnostics("prog.cc:2:1: error: x")[0].file).toBeUndefined();
   });
+  test('egna .h-filer hos Compiler Explorer har sökvägen /app/', () => {
+    const [d] = parseDiagnostics("In file included from <source>:2:\n/app/a.h:4:5: error: expected ',' or ';' before 'return'");
+    expect(d).toMatchObject({ file: 'a.h', line: 4, column: 5 });
+  });
+  test('fel inne i standardbiblioteket pekar på elevens rad som orsakade det', () => {
+    const t = "/opt/gcc/include/c++/14.2.0/bits/stl_algo.h:1:2:   required from 'void std::sort(_It, _It)'\n<source>:9:9:   required from here\n/opt/gcc/include/c++/14.2.0/bits/predefined_ops.h:45:23: error: no match for 'operator<'";
+    expect(parseDiagnostics(t)).toEqual([{ line: 9, column: 9, severity: 'error', message: "no match for 'operator<'" }]);
+  });
   test('systemhuvuden räknas inte som elevens fel men tappas inte bort', () => {
     const ds = parseDiagnostics("/usr/include/c++/13/ostream:12:3: note: candidate: x\n<source>:4:6: error: no match for 'operator>>'");
     expect(ds).toHaveLength(1);

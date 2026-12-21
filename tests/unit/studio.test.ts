@@ -44,6 +44,12 @@ describe('projekt', () => {
     expect(splitPasted(joinFiles([{ name: 'main.cpp', code: 'a\n' }, { name: 'b.h', code: 'b\n' }]))).toEqual([{ name: 'main.cpp', code: 'a\n' }, { name: 'b.h', code: 'b\n' }]);
     expect(splitPasted('int main() {}')).toEqual([{ name: 'main.cpp', code: 'int main() {}' }]);
   });
+  test('inklistrat svar: filnamnet hittas i kommentar, fetstil och löpande text före kodblocket', () => {
+    for (const before of ['// Enemy.h', '**Enemy.h**', 'Fil: `src/Enemy.h` (ändrad)', 'Här är nya Enemy.h:\n', '#### 2. Enemy.h'])
+      expect(splitPasted(`Hej!\n\n${before}\n\`\`\`cpp\nint x;\n\`\`\`\nKlart.`), before).toEqual([{ name: 'Enemy.h', code: 'int x;\n' }]);
+    // Två namn på raden är tvetydigt: hellre main.cpp, som användaren ser i jämförelsen, än en gissning.
+    expect(splitPasted('Enemy.h och Enemy.cpp\n```cpp\nint x;\n```')[0].name).toBe('main.cpp');
+  });
   test('Unreal-kod känns igen, vanlig C++ gör det inte', () => {
     expect(looksUnreal('UCLASS()\nclass AEnemy')).toBe(true);
     expect(looksUnreal('void A::BeginPlay(){ Super::BeginPlay(); }')).toBe(true);

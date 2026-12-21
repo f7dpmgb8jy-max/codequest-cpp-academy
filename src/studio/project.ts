@@ -92,17 +92,19 @@ export function parseProject(text: string): Partial<WorkshopFile> & { name: stri
   };
 }
 
-/** Delar upp klistrad text från till exempel Claude Code i filer. Känner igen "// fil: namn" och "### namn" före kodblock. */
+/** Delar upp klistrad text från till exempel Claude Code i filer. Filnamnet tas från raden före kodblocket eller från en kommentar i det. */
 export function splitPasted(text: string): ProjectFile[] {
   const out: ProjectFile[] = [];
   const put = (name: string, code: string) => {
     const base = name.split('/').pop()!;
     if (NAME.test(base) && !out.some((f) => f.name === base)) out.push({ name: base, code: code.replace(/^\n+/, '').trimEnd() + '\n' });
   };
-  const fence = /(?:^|\n)(?:[#*\s]*`?([\w/.-]+\.(?:cpp|cc|h|hpp))`?[*:\s]*\n)?\s*```[a-zA-Z+]*\n([\s\S]*?)```/g;
-  for (const m of text.matchAll(fence)) {
-    const inner = m[2].match(/^\s*\/\/\s*(?:fil|file)?:?\s*([\w/.-]+\.(?:cpp|cc|h|hpp))\s*$/im)?.[1];
-    put(m[1] ?? inner ?? (out.length ? '' : 'main.cpp'), m[2]);
+  const file = /[\w/.-]+\.(?:cpp|cc|hpp|h)\b/g;
+  for (const m of text.matchAll(/^[ \t]*```[a-zA-Z+]*[ \t]*\n([\s\S]*?)^[ \t]*```/gm)) {
+    const before = text.slice(0, m.index).trimEnd().split('\n').at(-1) ?? '';
+    const named = [...new Set(before.match(file) ?? [])];
+    const inner = m[1].match(/^\s*\/\/\s*(?:fil|file)?:?\s*([\w/.-]+\.(?:cpp|cc|h|hpp))\s*$/im)?.[1];
+    put((named.length === 1 ? named[0] : undefined) ?? inner ?? (out.length ? '' : 'main.cpp'), m[1]);
   }
   if (out.length) return out;
   const parts = text.split(/^\s*\/\/\s*(?:=+\s*)?(?:fil|file):\s*([\w/.-]+\.(?:cpp|cc|h|hpp)).*$/im);

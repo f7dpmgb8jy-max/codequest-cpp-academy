@@ -18,6 +18,9 @@ import { classifyAnswer, classifyGrade, conceptLink, FEEDBACK_TEXT, helpLabel, s
 import { Markdown, Inline } from '../Markdown';
 import { HighlightedCode } from '../CodeBlock';
 import { CodeWorkbench, recordCompileErrors } from '../CodeWorkbench';
+import { AssessmentView } from '../assist/AssessAnswer';
+import { EXPLAIN_RUBRICS } from '../../content/freeText';
+import { assessByRules, type Assessment } from '../../intel/rubric';
 import { OutputView } from '../OutputView';
 import { OutputDiff } from '../OutputDiff';
 import { draftKey, initialDraft } from '../../editor/drafts';
@@ -763,7 +766,9 @@ function VizBody({ ex, submitted, onResult }: KindProps<VisualizeExercise>) {
 }
 
 // ---------- Förklara (självbedömning) ----------
-function ExplainBody({ ex, submitted, onResult }: KindProps<ExplainExercise>) {
+function ExplainBody({ ex, exam, submitted, onResult }: KindProps<ExplainExercise>) {
+  const rubric = EXPLAIN_RUBRICS[ex.id];
+  const [judged, setJudged] = useState<{ a: Assessment; n: number } | null>(null);
   const [text, setText] = useState('');
   const [shown, setShown] = useState(false);
   const [checks, setChecks] = useState<boolean[]>(ex.checklist.map(() => false));
@@ -775,16 +780,24 @@ function ExplainBody({ ex, submitted, onResult }: KindProps<ExplainExercise>) {
         <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} disabled={shown} style={{ fontFamily: 'var(--font)' }} />
       </label>
       {!shown ? (
-        <button className="btn primary" disabled={text.trim().length < 10} onClick={() => setShown(true)}>
-          Visa modellsvar
-        </button>
+        <>
+          {rubric && !exam && (
+            <button className="btn" disabled={text.trim().length < 10} onClick={() => setJudged({ a: assessByRules(rubric, text), n: (judged?.n ?? 0) + 1 })}>
+              Bedöm mitt svar
+            </button>
+          )}{' '}
+          <button className="btn primary" disabled={text.trim().length < 10} onClick={() => setShown(true)}>
+            Visa modellsvar
+          </button>
+          {judged && rubric && <AssessmentView key={judged.n} a={judged.a} rubric={rubric} model={ex.modelAnswer} />}
+        </>
       ) : (
         <div>
           <div className="banner info">
             <strong>Modellsvar:</strong> {ex.modelAnswer}
           </div>
           <p className="small">
-            <strong>Bedöm själv</strong> – appen har ingen AI och kan inte bedöma fritext. Kryssa det som ditt svar täcker:
+            <strong>Bedöm själv.</strong> Det är din egen bedömning som sparas, appens regler kan missa bra formuleringar. Kryssa det som ditt svar täcker:
           </p>
           {ex.checklist.map((c, i) => (
             <label key={i} className="row small" style={{ margin: '6px 0' }}>
