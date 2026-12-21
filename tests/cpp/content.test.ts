@@ -1,7 +1,8 @@
 // Verifierar allt innehåll mot en riktig kompilator (g++ lokalt):
 // facit för förutse-output, referenslösningar mot testfall, att felkod verkligen är fel,
 // ifyllda luckor, sorterade rader, kodanalys (trace), visualiseringar och lektionernas kodexempel.
-import { describe, test, expect, afterAll } from 'vitest';
+import { availableParallelism } from 'node:os';
+import { describe, test, expect, afterAll, vi } from 'vitest';
 import { MODULES, ALL_EXERCISES } from '../../src/content/index';
 import { GENERATORS } from '../../src/content/generators';
 import { PROJECTS } from '../../src/content/projects';
@@ -19,8 +20,14 @@ import { findModule } from '../../src/content/index';
 import { VISUALIZATIONS } from '../../src/content/visualizations';
 import { REVIEW_EXERCISES } from '../../src/content/reviews';
 import { MATH_MODULES } from '../../src/content/math';
+import { QUICK_EXERCISES } from '../../src/content/quick';
+import { sameCode, tilesCorrect } from '../../src/learning/answers';
 
 afterAll(cleanup);
+
+// Testerna delar på kärnorna, så ett enskilt test kan få vänta länge på sin tur.
+vi.setConfig({ testTimeout: 600_000, maxConcurrency: 8 });
+const PARALLEL = Math.max(1, availableParallelism());
 
 async function expectTests(code: string, tests: TestCase[], label: string) {
   for (const t of tests) {
@@ -48,8 +55,98 @@ function fillCode(code: string, answers: string[][]) {
   return code.replace(/___/g, () => answers[i++][0]);
 }
 
+/** Kör flera kodbitar i samma program (varsitt block) och ger utskriften från var och en. */
+async function runParts(setup: string, parts: string[], label: string): Promise<string[]> {
+  const body = parts.map((p) => `{\n${p}\n}\ncout << "@@";`).join('\n');
+  const r = await runLocal(wrapProgram(`${setup}\ncout << boolalpha;\n${body}`));
+  expect(r.compiled, `${label}: ${r.compileErrors}`).toBe(true);
+  expect(r.timedOut, label).toBe(false);
+  return r.stdout.split('@@').slice(0, parts.length).map((x) => x.trim());
+}
+
+const tilesProgram = (ex: { before?: string; after?: string }, row: string[]) => wrapProgram([ex.before, row.join(' '), ex.after].filter((x) => x !== undefined).join('\n'));
+
+/** Vilken sorts bricka det är: bara lika sorter är rimliga att förväxla. */
+const tileClass = (t: string) => (t === ';' ? 'slut' : /^[^\w"'\s]+$/.test(t) ? 'tecken' : 'ord');
+
+/** Distraktorer som ger samma utskrift för just de här värdena. */
+const sameOutput: string[] = [];
+/** Granskade för hand: svaret är ändå fel enligt uppgiftstexten (t.ex. > i stället för "minst"). */
+const SAME_OUTPUT_OK: string[] = [
+  'gen-tiles-logik', // guld > gränsen: "minst" betyder >=
+  'gen-tiles-char', // val = 'k' och || 'K' är alltid sanna, det är just felet som tränas
+];
+
 async function verifyExercise(ex: Exercise) {
   switch (ex.kind) {
+    case 'match': {
+      expect(ex.pairs.length, ex.id).toBeGreaterThanOrEqual(3);
+      expect(new Set(ex.pairs.map((p) => p.left)).size, `${ex.id} unika vänstersidor`).toBe(ex.pairs.length);
+      expect(new Set(ex.pairs.map((p) => p.right)).size, `${ex.id} unika högersidor`).toBe(ex.pairs.length);
+      if (ex.check) {
+        const out = await runParts('', ex.pairs.map((p) => (ex.check === 'value' ? `cout << (${p.left});` : p.left)), ex.id);
+        expect(out, `${ex.id} facit`).toEqual(ex.pairs.map((p) => p.right));
+      }
+      break;
+    }
+    case 'tiles': {
+      expect(ex.distractors.length, ex.id).toBeGreaterThan(0);
+      if (ex.expectedOutput === undefined) break;
+      const want = normalizeOutput(ex.expectedOutput);
+      for (const row of [ex.answer, ...(ex.alternatives ?? [])]) {
+        const r = await runLocal(tilesProgram(ex, row), ex.stdin ?? '');
+        expect(r.compileErrors, `${ex.id} ${row.join(' ')}`).toBe('');
+        expect(normalizeOutput(r.stdout), `${ex.id} facit`).toBe(want);
+      }
+      // En distraktor på en plats där den passar får inte ge ett lika bra program som räknas som fel.
+      for (const d of ex.distractors) {
+        for (let i = 0; i < ex.answer.length; i++) {
+          if (tileClass(d) !== tileClass(ex.answer[i])) continue;
+          const row = ex.answer.map((t, k) => (k === i ? d : t));
+          if (tilesCorrect(ex, row)) continue;
+          const r = await runLocal(tilesProgram(ex, row), ex.stdin ?? '');
+          const same = r.compiled && !r.timedOut && normalizeOutput(r.stdout) === want;
+          if (same) sameOutput.push(`${ex.id}: ${row.join(' ')}`);
+          expect(same && !SAME_OUTPUT_OK.includes(ex.generator ?? ex.id), `${ex.id}: "${row.join(' ')}" ger samma resultat men räknas som fel`).toBe(false);
+        }
+      }
+      break;
+    }
+    case 'tapline': {
+      const rows = ex.code.split('\n');
+      expect(rows[ex.line - 1]?.trim(), `${ex.id} rad ${ex.line}`).toBeTruthy();
+      expect(sameCode(rows[ex.line - 1], ex.fixed), `${ex.id}: rättningen är samma som felet`).toBe(false);
+      const want = normalizeOutput(ex.expectedOutput);
+      const good = await runLocal(wrapProgram(rows.map((l, i) => (i === ex.line - 1 ? ex.fixed : l)).join('\n')), ex.stdin ?? '');
+      expect(good.compileErrors, `${ex.id} rättad`).toBe('');
+      expect(normalizeOutput(good.stdout), `${ex.id} rättad`).toBe(want);
+      const bad = await runLocal(wrapProgram(ex.code), ex.stdin ?? '');
+      expect(bad.compiled && !bad.timedOut && normalizeOutput(bad.stdout) === want, `${ex.id}: felkoden ger redan rätt svar`).toBe(false);
+      break;
+    }
+    case 'blitz': {
+      expect(ex.statements.length, ex.id).toBeGreaterThanOrEqual(4);
+      expect(new Set(ex.statements.map((s) => s.text)).size, `${ex.id} unika påståenden`).toBe(ex.statements.length);
+      const exprs = ex.statements.filter((s) => s.check && 'expr' in s.check);
+      if (exprs.length) {
+        const out = await runParts(ex.code ?? '', exprs.map((s) => `cout << bool(${(s.check as { expr: string }).expr});`), ex.id);
+        exprs.forEach((s, i) => expect(out[i], `${ex.id}: ${s.text}`).toBe(String(s.answer)));
+      }
+      const codes = ex.statements.filter((s) => s.check && 'code' in s.check);
+      if (codes.length) {
+        // boolalpha stängs av: påståenden om utskrift gäller vanlig cout.
+        const out = await runParts('', codes.map((s) => `cout << noboolalpha;\n${(s.check as { code: string }).code}`), ex.id);
+        codes.forEach((s, i) => expect(out[i] === (s.check as { output: string }).output, `${ex.id}: ${s.text} (gav ${out[i]})`).toBe(s.answer));
+      }
+      break;
+    }
+    case 'recall': {
+      const isFunction = ex.expectedOutput === undefined;
+      const r = await runLocal(isFunction ? `#include <iostream>\nusing namespace std;\n${ex.code}\nint main() { return 0; }` : wrapProgram(ex.code), ex.stdin ?? '');
+      expect(r.compiled, `${ex.id}: ${r.compileErrors}`).toBe(true);
+      if (!isFunction) expect(normalizeOutput(r.stdout), `${ex.id} facit`).toBe(normalizeOutput(ex.expectedOutput!));
+      break;
+    }
     case 'predict': {
       const r = await runLocal(wrapProgram(ex.code), ex.stdin ?? '');
       expect(r.compileErrors, ex.id).toBe('');
@@ -149,7 +246,7 @@ test('unika id:n', () => {
 });
 
 for (const m of MODULES) {
-  describe(`${m.id} ${m.title}`, () => {
+  describe.concurrent(`${m.id} ${m.title}`, () => {
     for (const ex of m.exercises) {
       test(`${ex.id} (${ex.kind}) ${ex.title}`, () => verifyExercise(ex));
     }
@@ -165,19 +262,25 @@ for (const m of MODULES) {
   });
 }
 
-describe('generatorer', () => {
+describe.concurrent('generatorer', () => {
   for (const g of GENERATORS) {
     test(`${g.id}: 25 frön ger korrekt facit`, async () => {
-      for (let seed = 1; seed <= 25; seed++) {
-        const ex = g.make(seed * 7919);
-        expect(ex.generator).toBe(g.id);
-        await verifyExercise(ex);
-      }
+      const seeds = Array.from({ length: 25 }, (_, i) => i + 1);
+      // Några frön åt gången: kompileringen är det som tar tid.
+      await Promise.all(
+        Array.from({ length: PARALLEL }, async () => {
+          for (let seed = seeds.shift(); seed !== undefined; seed = seeds.shift()) {
+            const ex = g.make(seed * 7919);
+            expect(ex.generator).toBe(g.id);
+            await verifyExercise(ex);
+          }
+        }),
+      );
     });
   }
 });
 
-describe('spelmatematik', () => {
+describe.concurrent('spelmatematik', () => {
   for (const m of MATH_MODULES) {
     for (const ex of m.exercises) {
       test(`${ex.id} (${ex.kind}) ${ex.title}`, () => verifyExercise(ex));
@@ -195,7 +298,11 @@ describe('spelmatematik', () => {
   }
 });
 
-describe('granskning', () => {
+describe.concurrent('snabbövningar', () => {
+  for (const ex of QUICK_EXERCISES) test(`${ex.id} (${ex.kind}) ${ex.title}`, () => verifyExercise(ex));
+});
+
+describe.concurrent('granskning', () => {
   for (const ex of REVIEW_EXERCISES) {
     test(`${ex.id} (${ex.kind}) ${ex.title}`, async () => {
       await verifyExercise(ex);
@@ -211,7 +318,7 @@ describe('granskning', () => {
   }
 });
 
-describe('visualiseringar', () => {
+describe.concurrent('visualiseringar', () => {
   test('13 begrepp finns', () => {
     expect(VISUALIZATIONS.map((v) => v.id)).toHaveLength(13);
     expect(new Set(VISUALIZATIONS.map((v) => v.id)).size).toBe(13);
@@ -226,7 +333,7 @@ describe('visualiseringar', () => {
   }
 });
 
-describe('projekt', () => {
+describe.concurrent('projekt', () => {
   for (const p of PROJECTS) {
     test(`${p.id}: referenslösning klarar alla delmål`, async () => {
       const sol = PROJECT_SOLUTIONS[p.id];
@@ -240,7 +347,7 @@ describe('projekt', () => {
   }
 });
 
-describe('mina anteckningar', () => {
+describe.concurrent('mina anteckningar', () => {
   // Transkriptionen är privat (notes.private.ts, inte incheckad) och kan saknas, t.ex. i CI.
   if (!NOTE_PAGES.length) test.skip('ingen privat transkription finns', () => {});
   for (const page of NOTE_PAGES) {
@@ -254,7 +361,7 @@ describe('mina anteckningar', () => {
   }
 });
 
-describe('referensbibliotek', () => {
+describe.concurrent('referensbibliotek', () => {
   test('alla exempel kompilerar', async () => {
     for (const e of REFERENCE) {
       const r = await runLocal(wrapProgram(e.example), e.stdin ?? '');
@@ -270,7 +377,7 @@ test('hänvisningar till moduler finns', async () => {
   for (const p of NOTE_PAGES) p.relatedModules.forEach((m) => expect(findModule(m), `sida ${p.number}`).toBeTruthy());
 });
 
-describe('uppdrag', () => {
+describe.concurrent('uppdrag', () => {
   test('unika id och giltiga kapitel/moduler', () => {
     const ids = MISSIONS.map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -293,7 +400,7 @@ describe('uppdrag', () => {
   }
 });
 
-describe('diagnostest', () => {
+describe.concurrent('diagnostest', () => {
   DIAGNOSTIC.forEach((q, i) => {
     test(`fråga ${i + 1} ${q.area}`, async () => {
       const r = await runLocal(wrapProgram(q.code), '');
@@ -308,4 +415,8 @@ describe('diagnostest', () => {
     expect(diagnosticChapter(DIAGNOSTIC.map((q) => q.answer))).toBe(10);
     expect(diagnosticChapter([0, 0, 0, null])).toBe(4);
   });
+});
+
+afterAll(() => {
+  if (sameOutput.length) console.log('Distraktorer med samma utskrift:\n' + [...new Set(sameOutput)].join('\n'));
 });

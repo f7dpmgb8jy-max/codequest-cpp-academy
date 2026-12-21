@@ -45,7 +45,12 @@ export type ExerciseKind =
   | 'trace' // I. stegvis kodanalys
   | 'visualize' // J. visualiserad loop
   | 'explain' // K. skriv en förklaring (självbedömning)
-  | 'review'; // L. AI-kodgranskning
+  | 'review' // L. AI-kodgranskning
+  | 'match' // M. para ihop
+  | 'tiles' // N. bygg kodraden av brickor
+  | 'tapline' // O. tryck på raden med felet
+  | 'blitz' // P. blixtrunda: sant eller falskt
+  | 'recall'; // Q. skriv kod ur minnet
 
 export const KIND_LABEL: Record<ExerciseKind, string> = {
   mcq: 'Förståelse',
@@ -58,10 +63,18 @@ export const KIND_LABEL: Record<ExerciseKind, string> = {
   visualize: 'Visualiserad loop',
   explain: 'Förklara',
   review: 'AI-kodgranskning',
+  match: 'Para ihop',
+  tiles: 'Bygg kodraden',
+  tapline: 'Hitta felraden',
+  blitz: 'Blixtrunda',
+  recall: 'Skriv ur minnet',
 };
 
 /** Praktiska uppgifter (kod som körs) räknas separat från kunskapsfrågor. */
 export const PRACTICAL_KINDS: ExerciseKind[] = ['write', 'fix', 'review'];
+
+/** Korta övningar som mest görs med tryck. Bra på mobilen. */
+export const QUICK_KINDS: ExerciseKind[] = ['match', 'tiles', 'tapline', 'blitz', 'recall'];
 
 export interface TestCase {
   name?: string;
@@ -215,6 +228,62 @@ export interface ReviewExercise extends Base {
   stdinHint?: string;
 }
 
+export interface MatchExercise extends Base {
+  kind: 'match';
+  pairs: { left: string; right: string }[];
+  /** Visa sidan som kod. 'plain' = kodtypsnitt utan färger, t.ex. felmeddelanden. */
+  leftCode?: boolean | 'plain';
+  rightCode?: boolean;
+  /** Hur paren kontrolleras mot g++: vänster sida skriver ut höger, eller är ett uttryck med det värdet. */
+  check?: 'output' | 'value';
+}
+
+export interface TilesExercise extends Base {
+  kind: 'tiles';
+  /** Kod före och efter raden som ska byggas. */
+  before?: string;
+  after?: string;
+  answer: string[];
+  distractors: string[];
+  alternatives?: string[][];
+  expectedOutput?: string;
+  stdin?: string;
+}
+
+export interface TaplineExercise extends Base {
+  kind: 'tapline';
+  code: string;
+  /** Raden med felet (1-baserad). */
+  line: number;
+  /** Hur raden ska se ut. */
+  fixed: string;
+  /** Utskrift när raden är rättad. Den felaktiga koden ger något annat (kontrolleras mot g++). */
+  expectedOutput: string;
+  stdin?: string;
+}
+
+export interface BlitzStatement {
+  text: string;
+  answer: boolean;
+  why: string;
+  /** Kontroll mot g++: ett uttryck vars sanningsvärde är svaret, eller kod som påstås skriva ut något. */
+  check?: { expr: string } | { code: string; output: string };
+}
+
+export interface BlitzExercise extends Base {
+  kind: 'blitz';
+  /** Kod som gäller för alla påståenden. */
+  code?: string;
+  statements: BlitzStatement[];
+}
+
+export interface RecallExercise extends Base {
+  kind: 'recall';
+  code: string;
+  expectedOutput?: string;
+  stdin?: string;
+}
+
 export type Exercise =
   | McqExercise
   | PredictExercise
@@ -225,7 +294,12 @@ export type Exercise =
   | TraceExercise
   | VisualizeExercise
   | ExplainExercise
-  | ReviewExercise;
+  | ReviewExercise
+  | MatchExercise
+  | TilesExercise
+  | TaplineExercise
+  | BlitzExercise
+  | RecallExercise;
 
 export interface Lesson {
   id: string;

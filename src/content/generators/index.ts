@@ -16,6 +16,7 @@ import {
   genWhileIterations,
 } from './loops';
 import { FOCUS_GENERATORS } from './focus';
+import { QUICK_GENERATORS } from './quick';
 
 export type { Generator } from './util';
 
@@ -39,6 +40,7 @@ export const GENERATORS: Generator[] = [
   genFuncPredict,
   genArrayIndex,
   ...FOCUS_GENERATORS,
+  ...QUICK_GENERATORS,
 ];
 
 const byId = new Map(GENERATORS.map((g) => [g.id, g]));

@@ -12,6 +12,7 @@ import { m27, m28, m29 } from './modules/level5';
 import { m30 } from './modules/level5b';
 import { REVIEW_EXERCISES } from './reviews';
 import { MATH_EXERCISES } from './math';
+import { QUICK_EXERCISES } from './quick';
 
 export const LEVELS: Level[] = [
   { number: 1, title: 'C++ Fundamentals', subtitle: 'Nivå 1', available: true, description: 'Programmets grunder: variabler, villkor, loopar och hur delarna samverkar.' },
@@ -60,8 +61,8 @@ export const TOPIC_LABEL: Record<Topic, string> = {
   matte: 'Spelmatematik',
 };
 
-// Granskningsövningarna hör inte till någon modul men finns i träningen och på sidan Granska kod.
-export const ALL_EXERCISES: Exercise[] = [...MODULES.flatMap((m) => m.exercises), ...REVIEW_EXERCISES, ...MATH_EXERCISES];
+// Granskningsövningarna och snabbövningarna hör inte till någon modul men finns i träningen.
+export const ALL_EXERCISES: Exercise[] = [...MODULES.flatMap((m) => m.exercises), ...REVIEW_EXERCISES, ...MATH_EXERCISES, ...QUICK_EXERCISES];
 const byId = new Map(ALL_EXERCISES.map((e) => [e.id, e]));
 export const moduleOfExercise = new Map<string, Module>();
 MODULES.forEach((m) => m.exercises.forEach((e) => moduleOfExercise.set(e.id, m)));
