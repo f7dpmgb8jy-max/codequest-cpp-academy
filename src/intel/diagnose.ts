@@ -201,10 +201,13 @@ export function diagnose(r: RunResult, code: string, stdin = '', files: { name: 
     const info = INFO[category] ?? INFO.ovrigt;
     const src = d.file ? (files.find((f) => f.name === d.file)?.code ?? '') : code;
     const { fix, suspect } = d.line > 0 && src ? buildFix(category, d, src, analyze(src)) : {};
+    // g++ pekar ibland på slutet av raden själv. Då vore det fel att skicka eleven till raden före.
+    const here = category === 'semikolon' && suspect === d.line;
     return {
       classification, category, title: ex?.title ?? 'Ett ovanligare fel', original: d.message, file: d.file, line: d.line, column: d.column, suspect: suspect ?? d.line,
-      explanation: ex?.text ?? 'Appen har ingen färdig förklaring av just det här meddelandet. Läs det ord för ord och titta på raden det pekar på.',
-      why: info.why, hint: info.hint, topic: info.topic, fix, total: errors.length,
+      explanation: here ? `Instruktionen på rad ${d.line} avslutas inte med semikolon.` : ex?.text ?? 'Appen har ingen färdig förklaring av just det här meddelandet. Läs det ord för ord och titta på raden det pekar på.',
+      why: here ? 'Kompilatorn läste vidare på nästa rad och såg att en ny instruktion börjar innan den här är avslutad. Därför pekar den på slutet av raden.' : info.why,
+      hint: here ? 'Något saknas i slutet av raden som kompilatorn pekar på.' : info.hint, topic: info.topic, fix, total: errors.length,
     };
   }
   const a = analyze(code);

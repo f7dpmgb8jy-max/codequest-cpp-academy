@@ -126,6 +126,8 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
       </p>
       {running && <div className="output muted">Kompilerar och kör…</div>}
       {shown && !running && <OutputView result={shown} plain={autocomplete} />}
+      {/* I prov finns ingen felsökningshjälp utöver kompilatorns eget besked. */}
+      {shown && !running && autocomplete && <ErrorHelp key={`${shown.durationMs}-${shown.backend}-${shown.compilerOutput.length}`} result={shown} code={code} stdin={stdin} onApply={onChange} onGoTo={goTo} maxLevel={help?.max} onLevel={help?.onUse} />}
       {assist && (
         <>
           <div className="row small assist-row">
@@ -163,8 +165,6 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
           )}
         </>
       )}
-      {/* I prov finns ingen felsökningshjälp utöver kompilatorns eget besked. */}
-      {shown && !running && autocomplete && <ErrorHelp key={`${shown.durationMs}-${shown.backend}-${shown.compilerOutput.length}`} result={shown} code={code} stdin={stdin} onApply={onChange} onGoTo={goTo} maxLevel={help?.max} onLevel={help?.onUse} />}
     </div>
   );
 }
