@@ -1,3 +1,5 @@
+import { SessionBar } from '../components/SessionBar';
+import { playSound } from '../lib/sound';
 import { useState } from 'react';
 import { LEVELS, MODULES, TOPIC_LABEL } from '../content';
 import type { Topic } from '../content/types';
@@ -115,6 +117,7 @@ export function ExamRunner({ type, refId, onFinished, onRetry, backHref = '/prov
       }
     });
     setResult(r);
+    playSound(passed ? 'prov' : 'klart');
     onFinished?.(r);
   }
 
@@ -189,12 +192,7 @@ export function ExamRunner({ type, refId, onFinished, onRetry, backHref = '/prov
   };
   return (
     <div>
-      <div className="spread">
-        <strong>{plan.title}</strong>
-        <span className="muted">
-          {i + 1} / {plan.items.length}
-        </span>
-      </div>
+      <SessionBar done={i} total={plan.items.length} label={`${plan.title} · ${i + 1} av ${plan.items.length}`} />
       {ex ? <ExerciseView key={id} ex={ex} context="exam" exam onDone={advance} /> : <button onClick={() => advance(0)}>Nästa</button>}
       <button className="btn ghost small" onClick={() => advance(0)}>
         Hoppa över (0 poäng)

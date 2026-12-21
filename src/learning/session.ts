@@ -128,6 +128,16 @@ export interface ExamPlan {
 }
 
 const KNOWLEDGE_KINDS = ['mcq', 'predict', 'fill', 'order', 'trace'];
+/** Passar inte i prov: fria svar bedöms av dig själv, och skriv ur minnet visar svaret först. */
+const NOT_IN_EXAM: (string | undefined)[] = ['explain', 'recall'];
+
+/** Generatorer med frågor som går att använda i prov. */
+function examGenerators(topic: Topic) {
+  return generatorsForTopic(topic).filter((g) => {
+    const kind = g.make(1).kind;
+    return kind !== 'write' && !NOT_IN_EXAM.includes(kind);
+  });
+}
 
 function sampleFrom(r: ReturnType<typeof rng>, list: Exercise[], n: number) {
   return r.shuffle(list).slice(0, n).map((e) => e.id);
@@ -147,7 +157,7 @@ export function buildExam(type: ExamPlan['type'], refId: string, s: AppState, se
     const topics: Topic[] = ['variabler', 'io', 'operatorer', 'ifelse', 'logik', 'char', 'while', 'for', 'break', 'kombinera'];
     const items: string[] = [];
     for (const t of topics) {
-      const g = generatorsForTopic(t).find((x) => x.make(1).kind !== 'write');
+      const g = examGenerators(t)[0];
       if (g) items.push(`${g.id}~${r.int(1, 2 ** 30)}`);
       else items.push(...sampleFrom(r, ALL_EXERCISES.filter((e) => e.topic === t && KNOWLEDGE_KINDS.includes(e.kind)), 1));
     }
@@ -159,7 +169,7 @@ export function buildExam(type: ExamPlan['type'], refId: string, s: AppState, se
     const prereq: Topic[] = ['ifelse', 'logik', 'char', 'while', 'break'];
     const items: string[] = [];
     for (const t of [...prereq, 'kombinera' as Topic]) {
-      const gens = generatorsForTopic(t).filter((g) => g.make(1).kind !== 'write');
+      const gens = examGenerators(t);
       if (gens.length) items.push(`${r.pick(gens).id}~${r.int(1, 2 ** 30)}`);
       else items.push(...sampleFrom(r, ALL_EXERCISES.filter((e) => e.topic === t && KNOWLEDGE_KINDS.includes(e.kind)), 1));
     }
@@ -177,7 +187,11 @@ export function buildExam(type: ExamPlan['type'], refId: string, s: AppState, se
     const since = addDays(localDate(), -7);
     const topics = [...new Set(s.attempts.filter((a) => a.at.slice(0, 10) >= since).map((a) => a.topic))];
     const list = topics.length ? topics : weakTopics(s, 3);
-    const items = list.slice(0, 5).flatMap((t) => pickExercises(s, t, 2, { seed: r.int(1, 1e9) }));
+    const items = list.slice(0, 5).flatMap((t) =>
+      pickExercises(s, t, 6, { seed: r.int(1, 1e9) })
+        .filter((id) => !NOT_IN_EXAM.includes(resolveExercise(id)?.kind))
+        .slice(0, 2),
+    );
     return { type, refId: weekStart(localDate()), title: 'Veckoprov', description: 'Blandade frågor från veckans ämnen.', items: items.slice(0, 10) };
   }
   const level = Number(refId);
@@ -197,14 +211,14 @@ function buildPartExam(partId: string, s: AppState, r: ReturnType<typeof rng>): 
   const ownTopics = [...new Set(mods.map((m) => m.topic))];
   const exs = mods.flatMap((m) => m.exercises.filter((e) => e.kind !== 'explain'));
   const knowledge = sampleFrom(r, exs.filter((e) => KNOWLEDGE_KINDS.includes(e.kind)), 6);
-  const gens = ownTopics.flatMap((t) => generatorsForTopic(t)).filter((g) => g.make(1).kind !== 'write');
+  const gens = ownTopics.flatMap((t) => examGenerators(t));
   while (knowledge.length < 6 && gens.length) knowledge.push(`${r.pick(gens).id}~${r.int(1, 2 ** 30)}`);
   const practicalPool = r.shuffle(exs.filter((e) => e.kind === 'write' || e.kind === 'fix' || e.kind === 'review'));
   const practical = practicalPool.slice(0, 2 + Math.max(0, 6 - knowledge.length)).map((e) => e.id);
   const earlier = COURSE.slice(0, i).flatMap((p) => p.modules.map((id) => MODULES.find((m) => m.id === id)!.topic));
   const review: string[] = [];
   for (const t of r.shuffle([...new Set(earlier)]).slice(0, 2)) {
-    const id = pickExercises(s, t, 4, { practical: false, seed: r.int(1, 2 ** 30) }).find((c) => resolveExercise(c)?.kind !== 'explain');
+    const id = pickExercises(s, t, 4, { practical: false, seed: r.int(1, 2 ** 30) }).find((c) => !NOT_IN_EXAM.includes(resolveExercise(c)?.kind));
     if (id) review.push(id);
   }
   return {

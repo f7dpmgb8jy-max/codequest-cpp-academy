@@ -1,9 +1,11 @@
+import { useMemo } from 'react';
 import { TOPIC_LABEL } from '../content';
 import { useAppState } from '../lib/store';
 import { href } from '../lib/router';
 import { addDays, formatMinutes, localDate, weekStart } from '../lib/dates';
 import { LEVEL_NAMES, titleFor } from '../learning/progress';
 import { currentLevel, weakTopics } from '../learning/session';
+import { openMistakes } from '../learning/run';
 import { missionsDone } from '../learning/missions';
 import { ContinueCard, PartRows } from '../components/CourseOverview';
 import { COURSE, partIndex, partTopics } from '../content/course';
@@ -37,6 +39,7 @@ export function HomePage() {
   const weak = weakTopics(s, 30).filter((tp) => reached.includes(tp) && s.topics[tp]).slice(0, 3);
   const solved = Object.values(s.exercises).filter((e) => e.solved).length;
   const isNew = s.attempts.length === 0 && Object.keys(s.lessonsDone).length === 0;
+  const mistakes = useMemo(() => openMistakes(s).length, [s]);
   const weekGoalSec = goalDay * s.settings.daysPerWeek;
 
   return (
@@ -68,6 +71,14 @@ export function HomePage() {
       <ContinueCard />
 
       <div className="row" style={{ marginBottom: 8 }}>
+        <a className="btn" href={href('/snabb')}>
+          Snabbpass (8 korta uppgifter)
+        </a>
+        {mistakes > 0 && (
+          <a className="btn" href={href('/misstag')}>
+            Mina misstag ({mistakes})
+          </a>
+        )}
         <a className="btn" href={href('/repetition')}>
           ↻ Snabb repetition (5 frågor)
         </a>

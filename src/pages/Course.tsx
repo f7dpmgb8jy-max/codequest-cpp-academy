@@ -1,5 +1,9 @@
 // Kursen: delar → steg. Varje steg visas med rätt vy (lektionskort, övning, uppdrag,
 // repetition, delprov eller stort prov) och leder vidare till nästa steg.
+import { RetryIntro, SessionBar } from '../components/SessionBar';
+import { comboOf, runStats, startRetry, type Retry } from '../learning/run';
+import type { TrainingHistoryItem } from '../learning/training';
+import { playSound } from '../lib/sound';
 import { useEffect, useState } from 'react';
 import { COURSE, STEP_LABEL, findPart, findStep, lessonCards, partIndex, partTopics, type CoursePart, type CourseStep } from '../content/course';
 import { TOPIC_LABEL, findLesson } from '../content';
@@ -225,16 +229,28 @@ function LearnStep({ lessonId, onNext }: { lessonId: string; onNext: () => void 
 /** Repetition: 5 frågor viktade mot dina svaga ämnen. Används som kurssteg och fritt från Hem. */
 export function RepeatStep({ partIdx, stepId, onNext }: { partIdx: number; stepId?: string; onNext?: () => void }) {
   const [items] = useState(() => repetitionItems(getState(), Math.max(0, partIdx), newSeed()));
-  const [i, setI] = useState(0);
-  const [scores, setScores] = useState<number[]>([]);
-  if (i >= items.length) {
-    const right = scores.filter((x) => x >= 1).length;
+  const [history, setHistory] = useState<TrainingHistoryItem[]>([]);
+  const [retry, setRetry] = useState<(Retry & { i: number; started: boolean }) | null>(null);
+  const [finished, setFinished] = useState(items.length === 0);
+
+  function retryOrEnd(h: TrainingHistoryItem[], rounds: number) {
+    const r = startRetry(h, rounds);
+    if (r) setRetry({ ...r, i: 0, started: false });
+    else end();
+  }
+  function end() {
+    playSound('klart');
+    setFinished(true);
+  }
+
+  if (finished) {
+    const st = runStats(history);
     return (
       <div className="card">
         <h2 style={{ marginTop: 0 }}>Repetition klar</h2>
         <p>
-          {right} av {items.length} helt rätt.{' '}
-          {right < items.length ? 'Ämnen du får fel på kommer tillbaka oftare i nästa repetition.' : 'Snyggt!'}
+          {st.right} av {st.total} rätt på första försöket.{st.repaired > 0 ? ` ${st.repaired} av ${st.missed} missar rättade du efteråt.` : ''}{' '}
+          {st.missed > 0 ? 'Ämnen du får fel på kommer tillbaka oftare i nästa repetition.' : 'Snyggt!'}
         </p>
         {onNext && (
           <button className="btn primary" onClick={onNext}>
@@ -244,21 +260,36 @@ export function RepeatStep({ partIdx, stepId, onNext }: { partIdx: number; stepI
       </div>
     );
   }
-  const ex = resolveExercise(items[i]);
+  if (retry && !retry.started) return <RetryIntro count={retry.queue.length} round={retry.round} onStart={() => setRetry({ ...retry, started: true })} onSkip={end} />;
+
+  const main = history.length;
+  const id = retry ? retry.queue[retry.i] : items[main];
+  const ex = resolveExercise(id);
+  const combo = comboOf(history);
   const advance = (score: number) => {
-    const all = [...scores, score];
-    setScores(all);
-    if (i + 1 >= items.length && stepId) markStepDone(stepId);
-    setI(i + 1);
+    const h = [...history, { id, topic: ex?.topic ?? 'struktur', score, retry: Boolean(retry) }];
+    setHistory(h);
+    if (retry) {
+      if (retry.i + 1 < retry.queue.length) setRetry({ ...retry, i: retry.i + 1 });
+      else retryOrEnd(h, retry.round);
+      return;
+    }
+    if (h.length < items.length) return;
+    // Steget räknas som klart när frågorna är besvarade, även om missarna hoppas över.
+    if (stepId) markStepDone(stepId);
+    retryOrEnd(h, 0);
   };
   return (
     <div>
       <h1 style={{ marginBottom: 4 }}>Repetition</h1>
-      <p className="small muted" style={{ marginTop: 0 }}>
-        Fråga {i + 1} av {items.length}
-        {ex ? ` · ${TOPIC_LABEL[ex.topic]}` : ''} – blandat från allt du gått igenom, mest av det som är svårt för dig.
-      </p>
-      {ex ? <ExerciseView key={items[i]} ex={ex} context="practice" onDone={advance} /> : <button onClick={() => advance(0)}>Nästa</button>}
+      <SessionBar
+        done={retry ? retry.i : main}
+        total={retry ? retry.queue.length : items.length}
+        combo={combo}
+        label={`${retry ? `Missar igen · ${retry.i + 1} av ${retry.queue.length}` : `Fråga ${main + 1} av ${items.length}`}${ex ? ` · ${TOPIC_LABEL[ex.topic]}` : ''}`}
+      />
+      {main === 0 && <p className="small muted">Blandat från allt du gått igenom, mest av det som är svårt för dig.</p>}
+      {ex ? <ExerciseView key={`${retry?.round ?? 0}-${id}`} ex={ex} context="practice" combo={combo} onDone={advance} /> : <button onClick={() => advance(0)}>Nästa</button>}
     </div>
   );
 }

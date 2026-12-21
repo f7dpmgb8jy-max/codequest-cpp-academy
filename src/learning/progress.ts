@@ -53,6 +53,11 @@ const XP_BY_KIND: Record<string, number> = {
   visualize: 10,
   fix: 15,
   review: 20,
+  match: 5,
+  tiles: 5,
+  tapline: 5,
+  blitz: 5,
+  recall: 8,
   write: 25,
 };
 

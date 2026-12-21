@@ -4,17 +4,18 @@
 import { ALL_EXERCISES } from '../content';
 import { findGenerator, generatorsForTopic, type Generator } from '../content/generators';
 import type { Exercise, ExerciseKind, Topic } from '../content/types';
-import { PRACTICAL_KINDS } from '../content/types';
+import { PRACTICAL_KINDS, QUICK_KINDS } from '../content/types';
 import { rng, type Rng } from '../lib/random';
 import type { AppState } from '../lib/store';
 import { nextStep } from './course';
 import { dimensionOf } from './profile';
 import { currentLevel, dueTopics, FOCUS_TOPICS, weakTopics } from './session';
 
-export type TrainingType = 'mix' | 'teori' | 'lasa' | 'fel' | 'praktisk';
+export type TrainingType = 'mix' | 'snabb' | 'teori' | 'lasa' | 'fel' | 'praktisk';
 
 export const TRAINING_TYPE_LABEL: Record<TrainingType, string> = {
   mix: 'Blandat',
+  snabb: 'Snabbövningar',
   teori: 'Teorifrågor',
   lasa: 'Läsa kod',
   fel: 'Hitta och rätta fel',
@@ -34,6 +35,8 @@ export interface TrainingHistoryItem {
   id: string;
   topic: Topic;
   score: number;
+  /** Uppgiften är en miss som kom tillbaka i slutet av passet. */
+  retry?: boolean;
 }
 
 /** Fria textsvar kan inte rättas automatiskt och tas därför inte med i träningen. */
@@ -42,6 +45,7 @@ const EXCLUDED: ExerciseKind[] = ['explain'];
 function kindMatches(kind: ExerciseKind, type: TrainingType): boolean {
   if (EXCLUDED.includes(kind)) return false;
   if (type === 'mix') return true;
+  if (type === 'snabb') return QUICK_KINDS.includes(kind);
   if (type === 'praktisk') return PRACTICAL_KINDS.includes(kind);
   return dimensionOf(kind) === type;
 }
@@ -79,6 +83,11 @@ function okShape(kind: ExerciseKind, difficulty: number, f: Filter) {
   return true;
 }
 
+/** Finns det snabbövningar i ämnet? */
+export function hasQuick(t: Topic): boolean {
+  return ALL_EXERCISES.some((e) => inTopic(e, t) && QUICK_KINDS.includes(e.kind)) || generatorsForTopic(t).some((g) => shapes(g).some((x) => QUICK_KINDS.includes(x.kind)));
+}
+
 /** Ett nytt frö till en generator som ger en övning som passar filtret. */
 function generatedId(r: Rng, g: Generator, f: Filter, avoid: string): string | null {
   for (let i = 0; i < 30; i++) {
@@ -91,9 +100,9 @@ function generatedId(r: Rng, g: Generator, f: Filter, avoid: string): string | n
 }
 
 /** Väljer en uppgift i ett ämne, med gradvis lösare filter så att det aldrig tar slut. */
-function pickInTopic(s: AppState, r: Rng, t: Topic, filters: Filter[], seen: Set<string>, avoid = ''): string | null {
+function pickInTopic(s: AppState, r: Rng, t: Topic, filters: Filter[], seen: Set<string>, avoid = '', freshOnly = false): string | null {
   for (const f of filters) {
-    for (const allowSeen of [false, true]) {
+    for (const allowSeen of freshOnly ? [false] : [false, true]) {
       const statics = ALL_EXERCISES.filter((e) => inTopic(e, t) && okShape(e.kind, e.difficulty, f) && e.id !== avoid && (allowSeen || !seen.has(e.id)));
       const gens = generatorsForTopic(t).filter((g) => shapes(g).some((x) => okShape(x.kind, x.difficulty, f)));
       const useGen = gens.length > 0 && (statics.length === 0 || r.chance(0.5));
@@ -121,12 +130,21 @@ function filtersFor(cfg: TrainingConfig, kind?: ExerciseKind): Filter[] {
 /** Nästa uppgift i träningsläget. Ger alltid ett id som går att visa. */
 export function nextTrainingItem(s: AppState, cfg: TrainingConfig, history: TrainingHistoryItem[], seed: number): string {
   const r = rng(seed);
-  const topics = cfg.topics.length ? cfg.topics : FOCUS_TOPICS;
   const seen = new Set(history.map((h) => h.id));
   const last = history[history.length - 1];
+  const before = history[history.length - 2];
+  // Två missar i rad i samma ämne: byt ämne en stund. Missarna kommer ändå tillbaka i slutet av passet.
+  const stuck = Boolean(last && before && last.score < 1 && before.score < 1 && last.topic === before.topic);
+  const all = cfg.topics.length ? cfg.topics : FOCUS_TOPICS;
+  const others = all.filter((t) => t !== last?.topic);
+  const pause = stuck && others.length > 0;
+  const topics = pause ? others : all;
+  // Ämnen med få snabbövningar skulle annars ge samma uppgift om och om igen.
+  const freshOnly = cfg.type === 'snabb';
+  const filters = (kind?: ExerciseKind) => filtersFor(cfg, kind).filter((f) => !freshOnly || f.type === 'snabb');
 
   // Efter ett fel: en liknande uppgift direkt.
-  if (last && last.score < 1) {
+  if (last && last.score < 1 && !pause) {
     const g = findGenerator(last.id.split('~')[0]);
     if (g && last.id.includes('~')) {
       const id = generatedId(r, g, { type: null, difficulty: null }, last.id);
@@ -134,7 +152,7 @@ export function nextTrainingItem(s: AppState, cfg: TrainingConfig, history: Trai
     }
     if (topics.includes(last.topic)) {
       const lastKind = ALL_EXERCISES.find((e) => e.id === last.id)?.kind;
-      const id = pickInTopic(s, r, last.topic, filtersFor(cfg, lastKind), seen, last.id);
+      const id = pickInTopic(s, r, last.topic, filters(lastKind), seen, last.id, freshOnly);
       if (id) return id;
     }
   }
@@ -154,6 +172,12 @@ export function nextTrainingItem(s: AppState, cfg: TrainingConfig, history: Trai
     }
   }
   const order = [topic, ...r.shuffle(topics.filter((t) => t !== topic)), ...FOCUS_TOPICS];
+  if (freshOnly) {
+    for (const t of order) {
+      const id = pickInTopic(s, r, t, filters(), seen, '', true);
+      if (id) return id;
+    }
+  }
   for (const t of order) {
     const id = pickInTopic(s, r, t, filtersFor(cfg), seen);
     if (id) return id;

@@ -20,7 +20,7 @@ export function highlightCpp(code: string): ReactNode[] {
   return out;
 }
 
-export function HighlightedCode({ code, lineNumbers = false, marked = [], onLine }: { code: string; lineNumbers?: boolean; marked?: number[]; onLine?: (n: number) => void }) {
+export function HighlightedCode({ code, lineNumbers = false, marked = [], lineClass, onLine }: { code: string; lineNumbers?: boolean; marked?: number[]; lineClass?: (n: number) => string; onLine?: (n: number) => void }) {
   const lines = useMemo(() => code.split('\n').map((l) => highlightCpp(l)), [code]);
   if (!lineNumbers) {
     return (
@@ -35,7 +35,7 @@ export function HighlightedCode({ code, lineNumbers = false, marked = [], onLine
         {lines.map((l, i) => (
           <span
             key={i}
-            className={`ln${marked.includes(i + 1) ? ' marked' : ''}${onLine ? ' clickable' : ''}`}
+            className={`ln${marked.includes(i + 1) ? ' marked' : ''}${onLine ? ' clickable' : ''}${lineClass ? ` ${lineClass(i + 1)}` : ''}`}
             onClick={onLine ? () => onLine(i + 1) : undefined}
           >
             <span className="ln-no">{i + 1}</span>

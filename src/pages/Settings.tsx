@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { TOPIC_LABEL } from '../content';
 import type { Topic } from '../content/types';
 import { exportJson, importJson, replaceState, update, useAppState, defaultState, type Settings } from '../lib/store';
+import { playSound } from '../lib/sound';
 import { BACKENDS } from '../compiler/backends';
 import { studyReport } from '../learning/session';
 import { localDate } from '../lib/dates';
@@ -68,6 +69,26 @@ export function SettingsPage() {
           <span>Textstorlek i editorn: {s.settings.fontSize} px</span>
           <input type="range" min={12} max={22} value={s.settings.fontSize} onChange={(e) => set('fontSize', Number(e.target.value))} style={{ padding: 0 }} />
         </label>
+      </div>
+
+      <div className="card">
+        <h2>Ljud</h2>
+        <div className="row">
+          {([['normal', 'På'], ['lag', 'Låg volym'], ['av', 'Av']] as const).map(([v, label]) => (
+            <button
+              key={v}
+              className={`btn small${s.settings.sound === v ? ' primary' : ''}`}
+              aria-pressed={s.settings.sound === v}
+              onClick={() => {
+                set('sound', v);
+                playSound('ratt');
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="fine">Korta ljud när du svarar, parar ihop och blir klar med ett pass eller prov. Hör du inget på iPhone: kontrollera att ljudlöst läge är av.</p>
       </div>
 
       <div className="card">

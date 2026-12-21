@@ -1,9 +1,9 @@
 // Visar och rättar alla övningstyper. Rättningen är regelbaserad: facit, riktiga körningar via
 // kompilatortjänsten och enkla textkontroller. Fria textsvar bedöms av användaren själv.
-import { useMemo, useState } from 'react';
-import { fillSlotCorrect, orderCorrect } from '../../learning/answers';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { fillSlotCorrect, orderCorrect, plainQuotes } from '../../learning/answers';
 import type { Exercise, FillExercise, McqExercise, OrderExercise, PredictExercise, ReviewExercise, TraceExercise, VisualizeExercise, ExplainExercise, WriteExercise, FixExercise } from '../../content/types';
-import { KIND_LABEL } from '../../content/types';
+import { KIND_LABEL, QUICK_KINDS } from '../../content/types';
 import { TOPIC_LABEL } from '../../content';
 import { recordAttempt, type AttemptInput } from '../../learning/progress';
 import { claudePrompt } from '../../learning/session';
@@ -14,7 +14,7 @@ import { update, useAppState } from '../../lib/store';
 import { newSeed, rng } from '../../lib/random';
 import { href } from '../../lib/router';
 import { VISUALIZATIONS } from '../../content/visualizations';
-import { classifyAnswer, classifyGrade, conceptLink, FEEDBACK_TEXT, helpLabel, similarExercise, type FeedbackKind } from '../../learning/feedback';
+import { classifyAnswer, classifyGrade, conceptLink, FEEDBACK_TEXT, helpLabel, similarExercise } from '../../learning/feedback';
 import { Markdown, Inline } from '../Markdown';
 import { HighlightedCode } from '../CodeBlock';
 import { CodeWorkbench, recordCompileErrors } from '../CodeWorkbench';
@@ -22,6 +22,9 @@ import { OutputView } from '../OutputView';
 import { OutputDiff } from '../OutputDiff';
 import { draftKey, initialDraft } from '../../editor/drafts';
 import { assembleOrder } from './orderUtil';
+import type { BodyProps, KindProps, Result } from './bodyTypes';
+import { BlitzBody, MatchBody, RecallBody, TaplineBody, TilesBody } from './QuickBodies';
+import { playSound } from '../../lib/sound';
 
 interface Props {
   ex: Exercise;
@@ -29,14 +32,8 @@ interface Props {
   /** Provläge: inga tips, ingen lösning, en inlämning. */
   exam?: boolean;
   onDone?: (score: number) => void;
-}
-
-interface Result {
-  score: number;
-  title: string;
-  detail?: React.ReactNode;
-  /** Typ av fel, om den går att avgöra (kodrättning och förutsägelser). */
-  fb?: FeedbackKind;
+  /** Rätt i rad i passet före den här uppgiften. Gör rätt-ljudet ljusare. */
+  combo?: number;
 }
 
 const GENERIC_HINTS: Record<Exercise['kind'], string[]> = {
@@ -49,14 +46,20 @@ const GENERIC_HINTS: Record<Exercise['kind'], string[]> = {
   trace: ['En rad ändrar bara variabeln till vänster om =.', 'Använd värdena som gäller just på den raden.', 'Skriv upp alla variabler efter varje rad.', 'Var noga med heltalsdivision.'],
   visualize: ['Titta på villkoret före varje varv.', 'Vilka variabler ändras inuti loopen?', 'När blir villkoret falskt?', 'Följ utskriften steg för steg.'],
   explain: ['Beskriv vad koden gör, inte hur varje tecken ser ut.', 'Vilket problem löser koden?', 'Vilka gränsfall finns?', 'Jämför med lektionens förklaring.'],
+  match: ['Börja med det par du är säkrast på.', 'Läs varje rad högt med egna ord innan du väljer.', 'Uteslut det som redan är upptaget.', 'Läs lektionen för ämnet igen.'],
+  tiles: ['Säg med ord vad raden ska göra.', 'Alla brickor ska inte användas. Några är fel med flit.', 'Titta på raderna före och efter: vilka namn och typer används?', 'Börja med det första ordet på raden och slutet, och fyll i mitten.'],
+  tapline: ['Läs vad programmet ska göra och jämför med varje rad.', 'Följ variablernas värden rad för rad.', 'Titta särskilt på startvärden, villkor och raden som ändrar något i loopen.', 'Pröva gränsvärdet: vad händer precis när villkoret blir falskt?'],
+  blitz: ['Ta det lugnt. Det finns ingen klocka.', 'Räkna ut vänster sida och höger sida var för sig.', 'Titta efter ord som "alltid", "måste" och "exakt".', 'Tänk på gränsfallet: gäller det även när värdena är lika?'],
+  recall: ['Säg vad varje rad gör innan du döljer koden.', 'Skriv strukturen först: villkor och klamrar. Fyll sedan i.', 'Kontrollera semikolon och klamrar.', 'Du får titta igen en gång utan att det räknas emot dig.'],
   review: ['Kör koden i huvudet med ett vanligt värde och ett gränsvärde.', 'Stämmer påståendet om koden med vad den faktiskt gör?', 'Leta efter: fel villkor, saknade kontroller, onödig kod.', 'Fundera på vad som händer när en lista är tom eller ett värde är 0.'],
 };
 
-export function ExerciseView({ ex, context, exam = false, onDone }: Props) {
+export function ExerciseView({ ex, context, exam = false, onDone, combo = 0 }: Props) {
   const s = useAppState();
   const [hints, setHints] = useState(0);
   const [solutionViewed, setSolutionViewed] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [round, setRound] = useState(0);
   const [lastCode, setLastCode] = useState<string | undefined>();
   const [lastError, setLastError] = useState<string | undefined>();
   const [copied, setCopied] = useState(false);
@@ -66,10 +69,21 @@ export function ExerciseView({ ex, context, exam = false, onDone }: Props) {
   const vizFor = VISUALIZATIONS.find((v) => v.topic === ex.topic);
   const hintList = [...(ex.hints ?? []), ...GENERIC_HINTS[ex.kind]].slice(0, 4);
 
+  const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result) feedback.current?.scrollIntoView({ block: 'nearest' });
+  }, [result]);
+
   function finish(r: Result, extra?: { error?: string }) {
     setResult(r);
+    playSound(r.score === 1 ? 'ratt' : r.score > 0 ? 'delvis' : 'fel', combo);
     setSimilar(r.score < 1 ? similarExercise(ex, newSeed()) : null);
     recordAttempt(ex, { score: r.score, hints, solutionViewed, context, error: extra?.error });
+  }
+
+  function retry() {
+    setResult(null);
+    setRound(round + 1);
   }
 
   async function copyClaude() {
@@ -112,10 +126,11 @@ export function ExerciseView({ ex, context, exam = false, onDone }: Props) {
         <Markdown source={ex.prompt} runnable={false} />
       </div>
 
-      <Body {...common} />
+      {/* Snabbövningar börjar om från början vid nytt försök. Övriga behåller det du skrivit. */}
+      <Body key={QUICK_KINDS.includes(ex.kind) ? round : 0} {...common} />
 
       {result && (
-        <div className={`feedback ${result.score === 1 ? 'good' : result.score > 0 ? 'partial' : 'bad'}`}>
+        <div ref={feedback} className={`feedback ${result.score === 1 ? 'good' : result.score > 0 ? 'partial' : 'bad'}`}>
           <div className="title">
             {result.title}
             {!exam && result.score === 1 && <span className={`pill ${hints || solutionViewed ? '' : 'good'}`} style={{ marginLeft: 8 }}>{helpLabel(hints, solutionViewed)}</span>}
@@ -126,7 +141,7 @@ export function ExerciseView({ ex, context, exam = false, onDone }: Props) {
             </p>
           )}
           {result.detail}
-          {!exam && ex.explanation && (result.score < 1 || ['mcq', 'predict'].includes(ex.kind)) && (
+          {!exam && ex.explanation && (result.score < 1 || ['mcq', 'predict', 'tapline', 'match', 'tiles'].includes(ex.kind)) && (
             <div className="md" style={{ marginTop: 6 }}>
               <Markdown source={ex.explanation} runnable={false} />
             </div>
@@ -186,33 +201,25 @@ export function ExerciseView({ ex, context, exam = false, onDone }: Props) {
       )}
 
       {onDone && result && (
-        <div className="row" style={{ marginTop: 12 }}>
-          <button className="btn primary" onClick={() => onDone(result.score)}>
-            Nästa →
-          </button>
+        <div className={`next-bar ${result.score === 1 ? 'good' : result.score > 0 ? 'partial' : 'bad'}`}>
+          <span className="next-title">{result.score === 1 ? 'Rätt' : result.score > 0 ? 'Delvis' : 'Inte rätt'}</span>
           {!solved && !exam && (
-            <button className="btn" onClick={() => setResult(null)}>
+            <button className="btn" onClick={retry}>
               Försök igen
             </button>
           )}
+          <button className="btn primary" onClick={() => onDone(result.score)}>
+            Nästa →
+          </button>
         </div>
       )}
       {!onDone && result && result.score < 1 && !exam && (
-        <button className="btn" style={{ marginTop: 8 }} onClick={() => setResult(null)}>
+        <button className="btn" style={{ marginTop: 8 }} onClick={retry}>
           Försök igen
         </button>
       )}
     </div>
   );
-}
-
-interface BodyProps {
-  ex: Exercise;
-  exam: boolean;
-  submitted: boolean;
-  solutionViewed: boolean;
-  onResult: (r: Result, extra?: { error?: string }) => void;
-  onCode: (code: string, error?: string) => void;
 }
 
 function Body(p: BodyProps) {
@@ -237,10 +244,18 @@ function Body(p: BodyProps) {
       return <ExplainBody {...p} ex={p.ex} />;
     case 'review':
       return <ReviewBody {...p} ex={p.ex} />;
+    case 'match':
+      return <MatchBody {...p} ex={p.ex} />;
+    case 'tiles':
+      return <TilesBody {...p} ex={p.ex} />;
+    case 'tapline':
+      return <TaplineBody {...p} ex={p.ex} />;
+    case 'blitz':
+      return <BlitzBody {...p} ex={p.ex} />;
+    case 'recall':
+      return <RecallBody {...p} ex={p.ex} />;
   }
 }
-
-type KindProps<T> = Omit<BodyProps, 'ex'> & { ex: T };
 
 // ---------- Flerval ----------
 function McqBody({ ex, submitted, onResult }: KindProps<McqExercise>) {
@@ -248,6 +263,7 @@ function McqBody({ ex, submitted, onResult }: KindProps<McqExercise>) {
   const multi = ex.correct.length > 1;
   const toggle = (i: number) => {
     if (submitted) return;
+    playSound('tryck');
     setSel(multi ? (sel.includes(i) ? sel.filter((x) => x !== i) : [...sel, i]) : [i]);
   };
   return (
@@ -288,7 +304,7 @@ function PredictBody({ ex, submitted, onResult }: KindProps<PredictExercise>) {
   const [answer, setAnswer] = useState('');
   const [run, setRun] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
-  const norm = (t: string) => normalizeOutput(t).split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).join('\n');
+  const norm = (t: string) => normalizeOutput(plainQuotes(t)).split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).join('\n');
   return (
     <div>
       <HighlightedCode code={ex.code} lineNumbers />
@@ -424,7 +440,7 @@ function OrderBody({ ex, submitted, onResult }: KindProps<OrderExercise>) {
       <ul className="order-list">
         {remaining.map((i) => (
           <li key={i}>
-            <button className="order-item" disabled={submitted} onClick={() => setPlaced([...placed, i])}>
+            <button className="order-item" disabled={submitted} onClick={() => { playSound('tryck'); setPlaced([...placed, i]); }}>
               <span className="n">+</span>
               <span>{ex.lines[i]}</span>
             </button>
@@ -620,7 +636,7 @@ function TraceBody({ ex, submitted, onResult }: KindProps<TraceExercise>) {
               <span style={{ minWidth: 150 }}>
                 {r.label}: <code>{r.variable}</code> =
               </span>
-              <input style={{ maxWidth: 140, borderColor: submitted ? (ok ? 'var(--good)' : 'var(--bad)') : undefined }} value={vals[i]} disabled={submitted} inputMode="text" onChange={(e) => setVals(vals.map((v, j) => (j === i ? e.target.value : v)))} />
+              <input style={{ maxWidth: 140, borderColor: submitted ? (ok ? 'var(--good)' : 'var(--bad)') : undefined }} value={vals[i]} disabled={submitted} inputMode="text" autoCapitalize="off" autoCorrect="off" spellCheck={false} onChange={(e) => setVals(vals.map((v, j) => (j === i ? e.target.value : v)))} />
               {submitted && !ok && <span className="small muted">rätt: {r.answer}</span>}
             </label>
           );
@@ -936,6 +952,42 @@ function Solution({ ex }: { ex: Exercise }) {
       break;
     case 'explain':
       body = <p>{ex.modelAnswer}</p>;
+      break;
+    case 'match':
+      body = (
+        <ul>
+          {ex.pairs.map((p) => (
+            <li key={p.left}>
+              <code>{p.left}</code> → {p.right}
+            </li>
+          ))}
+        </ul>
+      );
+      break;
+    case 'tiles':
+      body = <HighlightedCode code={ex.answer.join(' ')} />;
+      break;
+    case 'tapline':
+      body = (
+        <>
+          <p>Rad {ex.line} ska vara:</p>
+          <HighlightedCode code={ex.fixed.trim()} />
+        </>
+      );
+      break;
+    case 'blitz':
+      body = (
+        <ul>
+          {ex.statements.map((st) => (
+            <li key={st.text}>
+              <Inline text={st.text} />: <strong>{st.answer ? 'sant' : 'falskt'}</strong>. <Inline text={st.why} />
+            </li>
+          ))}
+        </ul>
+      );
+      break;
+    case 'recall':
+      body = <HighlightedCode code={ex.code} lineNumbers />;
       break;
   }
   return (

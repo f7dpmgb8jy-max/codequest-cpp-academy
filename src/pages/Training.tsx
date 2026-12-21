@@ -1,15 +1,18 @@
 // Träning: välj ämnen, svårighet, antal och typ – eller ett blandat dagligt pass.
 // Efter ett fel kommer en liknande uppgift, och ämnen med fel tas upp oftare.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { TOPIC_LABEL } from '../content';
-import type { Topic } from '../content/types';
+import { KIND_LABEL, type Topic } from '../content/types';
+import { RetryIntro, SessionBar } from '../components/SessionBar';
+import { playSound } from '../lib/sound';
+import { bestCombo, comboOf, openMistakes, runStats, startRetry, type Retry } from '../learning/run';
 import { ExerciseView } from '../components/exercises/ExerciseView';
 import { href, navigate } from '../lib/router';
 import { newSeed } from '../lib/random';
 import { getState, useAppState } from '../lib/store';
 import { masteryLevel, skillProfile } from '../learning/profile';
 import { FOCUS_TOPICS, resolveExercise } from '../learning/session';
-import { dailyPlan, dailyTopics, nextTrainingItem, TRAINING_TYPE_LABEL, type TrainingConfig, type TrainingHistoryItem, type TrainingType } from '../learning/training';
+import { dailyPlan, dailyTopics, hasQuick, nextTrainingItem, TRAINING_TYPE_LABEL, type TrainingConfig, type TrainingHistoryItem, type TrainingType } from '../learning/training';
 
 const ALL_TOPICS = Object.keys(TOPIC_LABEL) as Topic[];
 const OTHER_TOPICS = ALL_TOPICS.filter((t) => !FOCUS_TOPICS.includes(t) && t !== 'unreal' && t !== 'actors' && t !== 'unrealpraktik');
@@ -35,6 +38,7 @@ export function TrainingPage({ daily, query }: { daily: boolean; query: URLSearc
 function TrainingSetup({ initial }: { initial: Topic[] }) {
   const s = useAppState();
   const prof = skillProfile(s);
+  const mistakes = useMemo(() => openMistakes(s).length, [s]);
   const [topics, setTopics] = useState<Topic[]>(initial.length ? initial : FOCUS_TOPICS.slice(0, 3));
   const [difficulty, setDifficulty] = useState<number | null>(null);
   const [count, setCount] = useState<number | null>(10);
@@ -64,6 +68,15 @@ function TrainingSetup({ initial }: { initial: Topic[] }) {
             </a>
           ))}
         </div>
+      </div>
+
+      <div className="row">
+        <a className="btn" href={href('/snabb')}>
+          Snabbpass (8 korta uppgifter)
+        </a>
+        <a className="btn" href={href('/misstag')}>
+          Mina misstag{mistakes ? ` (${mistakes})` : ''}
+        </a>
       </div>
 
       <p className="small">
@@ -130,77 +143,210 @@ function TrainingSetup({ initial }: { initial: Topic[] }) {
   );
 }
 
-function FreeRun({ cfg, onExit, onAgain }: { cfg: TrainingConfig; onExit: () => void; onAgain: () => void }) {
+/** Det som ska göras om i slutet av ett pass. */
+interface RetryState extends Retry {
+  i: number;
+  started: boolean;
+}
+
+/** Tillståndet i ett pass: historik, missar som kommer tillbaka och när passet är klart. */
+function useRun() {
   const [history, setHistory] = useState<TrainingHistoryItem[]>([]);
-  const [current, setCurrent] = useState(() => nextTrainingItem(getState(), cfg, [], newSeed()));
+  const [retry, setRetry] = useState<RetryState | null>(null);
   const [finished, setFinished] = useState(false);
-  const ex = resolveExercise(current);
 
-  function done(score: number) {
-    const h = [...history, { id: current, topic: ex?.topic ?? cfg.topics[0], score }];
-    setHistory(h);
-    if (cfg.count !== null && h.length >= cfg.count) {
-      setFinished(true);
-      return;
-    }
-    setCurrent(nextTrainingItem(getState(), cfg, h, newSeed()));
+  function end() {
+    playSound('klart');
+    setRetry(null);
+    setFinished(true);
   }
+  function retryOrEnd(h: TrainingHistoryItem[], rounds: number) {
+    const next = startRetry(h, rounds);
+    if (next) setRetry({ ...next, i: 0, started: false });
+    else end();
+  }
+  return {
+    history,
+    retry,
+    finished,
+    /** Avsluta i förtid, utan omgång med missar. */
+    quit: () => {
+      setRetry(null);
+      setFinished(true);
+    },
+    add: (item: TrainingHistoryItem) => {
+      const h = [...history, item];
+      setHistory(h);
+      return h;
+    },
+    mainDone: (h: TrainingHistoryItem[]) => retryOrEnd(h, 0),
+    startRound: () => retry && setRetry({ ...retry, started: true }),
+    endRun: end,
+    retryDone: (item: TrainingHistoryItem) => {
+      const h = [...history, { ...item, retry: true }];
+      setHistory(h);
+      if (!retry) return;
+      if (retry.i + 1 < retry.queue.length) setRetry({ ...retry, i: retry.i + 1 });
+      else retryOrEnd(h, retry.round);
+    },
+  };
+}
 
-  if (finished || !ex) return <Summary history={history} onAgain={onAgain} onExit={onExit} />;
-  const after = history[history.length - 1];
+function RetryRound({ run, context }: { run: ReturnType<typeof useRun>; context: 'practice' | 'daily' }) {
+  const { retry, history } = run;
+  if (!retry) return null;
+  if (!retry.started) return <RetryIntro count={retry.queue.length} round={retry.round} onStart={run.startRound} onSkip={run.endRun} />;
+  const id = retry.queue[retry.i];
+  const ex = resolveExercise(id)!;
+  const combo = comboOf(history);
   return (
     <div>
-      <div className="spread">
-        <span className="muted small">
-          Uppgift {history.length + 1}
-          {cfg.count !== null ? ` av ${cfg.count}` : ' · obegränsat'} · {TOPIC_LABEL[ex.topic]}
-        </span>
-        <button className="btn ghost" onClick={() => setFinished(true)}>
-          Avsluta
-        </button>
-      </div>
-      {after && after.score < 1 && <p className="banner info small">En liknande uppgift, så att du kan pröva igen med nya värden.</p>}
-      <ExerciseView key={current} ex={ex} context="practice" onDone={done} />
+      <SessionBar done={retry.i} total={retry.queue.length} label={`Missar igen · ${retry.i + 1} av ${retry.queue.length} · ${TOPIC_LABEL[ex.topic]}`} combo={combo} onQuit={run.quit} />
+      <ExerciseView key={`${retry.round}-${id}`} ex={ex} context={context} combo={combo} onDone={(score) => run.retryDone({ id, topic: ex.topic, score })} />
+    </div>
+  );
+}
+
+function FreeRun({ cfg, title, onExit, onAgain }: { cfg: TrainingConfig; title?: string; onExit: () => void; onAgain: () => void }) {
+  const run = useRun();
+  const { history } = run;
+  const [current, setCurrent] = useState(() => nextTrainingItem(getState(), cfg, [], newSeed()));
+  const ex = resolveExercise(current);
+
+  if (run.finished || !ex) return <Summary history={history} onAgain={onAgain} onExit={onExit} />;
+  if (run.retry) return <RetryRound run={run} context="practice" />;
+
+  const done = (score: number) => {
+    const h = run.add({ id: current, topic: ex.topic, score });
+    if (cfg.count !== null && h.length >= cfg.count) run.mainDone(h);
+    else setCurrent(nextTrainingItem(getState(), cfg, h, newSeed()));
+  };
+  const after = history[history.length - 1];
+  const combo = comboOf(history);
+  return (
+    <div>
+      <SessionBar
+        done={history.length}
+        total={cfg.count}
+        combo={combo}
+        label={`${title ? `${title} · ` : ''}Uppgift ${history.length + 1}${cfg.count !== null ? ` av ${cfg.count}` : ' · obegränsat'} · ${TOPIC_LABEL[ex.topic]}`}
+        onQuit={run.quit}
+      />
+      {after && after.score < 1 && after.topic === ex.topic && <p className="banner info small">En liknande uppgift, så att du kan pröva igen med nya värden.</p>}
+      <ExerciseView key={current} ex={ex} context="practice" combo={combo} onDone={done} />
+    </div>
+  );
+}
+
+/** Ett pass med en färdig lista. Med `addSimilar` läggs en liknande uppgift in efter ett fel. */
+function ListRun({ items, title, context, addSimilar = false, onAgain, againLabel, onExit }: { items: string[]; title: string; context: 'practice' | 'daily'; addSimilar?: boolean; onAgain: () => void; againLabel?: string; onExit: () => void }) {
+  const run = useRun();
+  const { history } = run;
+  const [plan, setPlan] = useState(items);
+  const [extra, setExtra] = useState(0);
+  const current = plan[history.length];
+  const ex = current ? resolveExercise(current) : undefined;
+
+  if (run.finished) return <Summary history={history} onAgain={onAgain} onExit={onExit} againLabel={againLabel} />;
+  if (run.retry) return <RetryRound run={run} context={context} />;
+  if (!ex) return <Summary history={history} onAgain={onAgain} onExit={onExit} againLabel={againLabel} />;
+
+  const done = (score: number) => {
+    const h = run.add({ id: current, topic: ex.topic, score });
+    let p = plan;
+    if (addSimilar && score < 1 && extra < DAILY_EXTRA) {
+      // Lägg in en liknande uppgift direkt efter.
+      const similar = nextTrainingItem(getState(), { topics: [ex.topic], difficulty: null, count: null, type: 'mix' }, h, newSeed());
+      p = [...plan.slice(0, h.length), similar, ...plan.slice(h.length)];
+      setPlan(p);
+      setExtra(extra + 1);
+    }
+    if (h.length >= p.length) run.mainDone(h);
+  };
+  const after = history[history.length - 1];
+  const combo = comboOf(history);
+  return (
+    <div>
+      <SessionBar done={history.length} total={plan.length} combo={combo} label={`${title} · uppgift ${history.length + 1} av ${plan.length} · ${TOPIC_LABEL[ex.topic]}`} onQuit={run.quit} />
+      {addSimilar && after && after.score < 1 && extra > 0 && <p className="banner info small">En liknande uppgift lades till, så att du kan pröva igen med nya värden.</p>}
+      <ExerciseView key={`${history.length}-${current}`} ex={ex} context={context} combo={combo} onDone={done} />
     </div>
   );
 }
 
 function DailyRun({ minutes }: { minutes: 15 | 30 | 45 | 60 }) {
-  const [plan, setPlan] = useState(() => dailyPlan(getState(), minutes, newSeed()));
-  const [history, setHistory] = useState<TrainingHistoryItem[]>([]);
-  const [finished, setFinished] = useState(false);
-  const [extra, setExtra] = useState(0);
-  const current = plan[history.length];
-  const ex = current ? resolveExercise(current) : undefined;
+  const [plan] = useState(() => dailyPlan(getState(), minutes, newSeed()));
+  return <ListRun items={plan} title={`Dagligt pass ${minutes} min`} context="daily" addSimilar onAgain={() => navigate('/traning')} againLabel="Till Träning" onExit={() => navigate('/')} />;
+}
 
-  function done(score: number) {
-    const h = [...history, { id: current, topic: ex!.topic, score }];
-    setHistory(h);
-    let p = plan;
-    if (score < 1 && extra < DAILY_EXTRA) {
-      // Lägg in en liknande uppgift direkt efter.
-      const similar = nextTrainingItem(getState(), { topics: [ex!.topic], difficulty: null, count: null, type: 'mix' }, h, newSeed());
-      p = [...plan.slice(0, h.length), similar, ...plan.slice(h.length)];
-      setPlan(p);
-      setExtra(extra + 1);
-    }
-    if (h.length >= p.length) setFinished(true);
-  }
+/** Snabbpass: åtta korta uppgifter som mest görs med tryck, i det du behöver mest just nu. */
+export function QuickPage() {
+  const [run, setRun] = useState(0);
+  const [cfg, setCfg] = useState<TrainingConfig>(() => quickConfig());
+  return (
+    <FreeRun
+      key={run}
+      cfg={cfg}
+      title="Snabbpass"
+      onExit={() => navigate('/')}
+      onAgain={() => {
+        setCfg(quickConfig());
+        setRun(run + 1);
+      }}
+    />
+  );
+}
 
-  if (finished || !ex) return <Summary history={history} onAgain={() => navigate('/traning')} onExit={() => navigate('/')} againLabel="Till Träning" />;
-  const after = history[history.length - 1];
+function quickConfig(): TrainingConfig {
+  return { topics: dailyTopics(getState()).filter(hasQuick), difficulty: null, count: 8, type: 'snabb' };
+}
+
+/** Uppgifter där det senaste försöket blev fel. De försvinner härifrån när du svarat rätt. */
+export function MistakesPage() {
+  const s = useAppState();
+  const open = useMemo(() => openMistakes(s), [s]);
+  const [running, setRunning] = useState<string[] | null>(null);
+  if (running) return <ListRun items={running} title="Mina misstag" context="practice" onAgain={() => setRunning(null)} againLabel="Till Mina misstag" onExit={() => navigate('/')} />;
+  const shown = open.slice(0, 30);
   return (
     <div>
-      <div className="spread">
-        <span className="muted small">
-          Dagligt pass {minutes} min · uppgift {history.length + 1} av {plan.length} · {TOPIC_LABEL[ex.topic]}
-        </span>
-        <button className="btn ghost" onClick={() => setFinished(true)}>
-          Avsluta
-        </button>
-      </div>
-      {after && after.score < 1 && extra > 0 && <p className="banner info small">En liknande uppgift lades till, så att du kan pröva igen med nya värden.</p>}
-      <ExerciseView key={`${history.length}-${current}`} ex={ex} context="daily" onDone={done} />
+      <h1>Mina misstag</h1>
+      {open.length === 0 ? (
+        <div className="card">
+          <p style={{ marginTop: 0 }}>Inget att rätta just nu. Uppgifter du svarar fel på samlas här tills du har löst dem.</p>
+          <a className="btn primary" href={href('/snabb')}>
+            Kör ett snabbpass
+          </a>
+        </div>
+      ) : (
+        <>
+          <p className="muted small">
+            {open.length === 1 ? 'En uppgift' : `${open.length} uppgifter`} där ditt senaste försök inte blev rätt, eller där du visade lösningen. Svara rätt så försvinner de härifrån.
+          </p>
+          <button className="btn primary" onClick={() => setRunning(open.slice(0, 10))}>
+            Öva på {open.length === 1 ? 'den' : `de ${Math.min(10, open.length)} senaste`}
+          </button>
+          <ul className="list card">
+            {shown.map((id) => {
+              const ex = resolveExercise(id)!;
+              return (
+                <li key={id}>
+                  <button className="list-link as-button" onClick={() => setRunning([id])}>
+                    <span>
+                      {ex.title}
+                      <span className="small muted" style={{ display: 'block' }}>
+                        {TOPIC_LABEL[ex.topic]} · {KIND_LABEL[ex.kind]}
+                      </span>
+                    </span>
+                    <span className="muted">›</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {open.length > shown.length && <p className="fine">De {shown.length} senaste visas.</p>}
+        </>
+      )}
     </div>
   );
 }
@@ -208,7 +354,8 @@ function DailyRun({ minutes }: { minutes: 15 | 30 | 45 | 60 }) {
 function Summary({ history, onAgain, onExit, againLabel = 'Träna igen' }: { history: TrainingHistoryItem[]; onAgain: () => void; onExit: () => void; againLabel?: string }) {
   const byTopic = new Map<Topic, TrainingHistoryItem[]>();
   history.forEach((h) => byTopic.set(h.topic, [...(byTopic.get(h.topic) ?? []), h]));
-  const right = history.filter((h) => h.score === 1).length;
+  const stats = runStats(history);
+  const best = bestCombo(history);
   const weak = [...byTopic].filter(([, l]) => l.filter((h) => h.score === 1).length / l.length < 0.7).map(([t]) => t);
   return (
     <div>
@@ -217,9 +364,31 @@ function Summary({ history, onAgain, onExit, againLabel = 'Träna igen' }: { his
         <p className="muted">Inga uppgifter besvarades.</p>
       ) : (
         <>
-          <p>
-            {right} av {history.length} helt rätt.
-          </p>
+          <div className="grid">
+            <div className="stat">
+              <div className="v">
+                {stats.right} / {stats.total}
+              </div>
+              <div className="l">rätt på första försöket</div>
+            </div>
+            <div className="stat">
+              <div className="v">{best}</div>
+              <div className="l">rätt i rad som mest</div>
+            </div>
+            {stats.missed > 0 && (
+              <div className="stat">
+                <div className="v">
+                  {stats.repaired} / {stats.missed}
+                </div>
+                <div className="l">missar som du rättade</div>
+              </div>
+            )}
+          </div>
+          {stats.missed > stats.repaired && (
+            <p className="small">
+              Det som är kvar finns under <a href={href('/misstag')}>Mina misstag</a>.
+            </p>
+          )}
           <div className="table-wrap md">
             <table>
               <thead>

@@ -3,6 +3,7 @@ import { CHAPTERS, MISSIONS, findMission, type Mission } from '../content/missio
 import { DIAGNOSTIC, diagnosticChapter, firstMissionOfChapter } from '../content/diagnostic';
 import { update, useAppState } from '../lib/store';
 import { href, navigate } from '../lib/router';
+import { playSound } from '../lib/sound';
 import { gradeCode, type GradeResult } from '../compiler/grading';
 import { classifyGrade, FEEDBACK_TEXT } from '../learning/feedback';
 import { CodeWorkbench, recordCompileErrors } from '../components/CodeWorkbench';
@@ -160,6 +161,7 @@ export function MissionView({ mission, onNext }: { mission: Mission; onNext?: ()
     setGrade(g);
     setChecking(false);
     if (g.status === 'service') return;
+    playSound(g.status === 'passed' ? 'ratt' : g.status === 'partial' ? 'delvis' : 'fel');
     noteMissionCheck(mission.id);
     if (g.status === 'passed') setJustDone(completeMission(mission, s));
   }

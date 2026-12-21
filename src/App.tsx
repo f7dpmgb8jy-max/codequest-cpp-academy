@@ -22,6 +22,8 @@ const ProjectsPage = lazy(() => import('./pages/Projects').then((m) => ({ defaul
 const NotesPage = lazy(() => import('./pages/Notes').then((m) => ({ default: m.NotesPage })));
 const ReferencePage = lazy(() => import('./pages/Reference').then((m) => ({ default: m.ReferencePage })));
 const TrainingPage = lazy(() => import('./pages/Training').then((m) => ({ default: m.TrainingPage })));
+const QuickPage = lazy(() => import('./pages/Training').then((m) => ({ default: m.QuickPage })));
+const MistakesPage = lazy(() => import('./pages/Training').then((m) => ({ default: m.MistakesPage })));
 const VisualizePage = lazy(() => import('./pages/Visualize').then((m) => ({ default: m.VisualizePage })));
 const ReviewPage = lazy(() => import('./pages/Review').then((m) => ({ default: m.ReviewPage })));
 const MathPage = lazy(() => import('./pages/Math').then((m) => ({ default: m.MathPage })));
@@ -34,6 +36,7 @@ const NAV: { path: string; label: string; short?: string; ico: string; tab: bool
   { path: '/kod', label: 'Kodverkstad', short: 'Kod', ico: '{}', tab: true },
   { path: '/traning', label: 'Träning', ico: '◆', tab: true },
   { path: '/mer', label: 'Mer', ico: '…', tab: true },
+  { path: '/misstag', label: 'Mina misstag', ico: '↺', tab: false },
   { path: '/matte', label: 'Spelmatematik', ico: '∑', tab: false },
   { path: '/granska', label: 'Granska kod (AI-utvecklarläge)', ico: '⌕', tab: false },
   { path: '/visualisera', label: 'Visualiseringar', ico: '▷', tab: false },
@@ -46,7 +49,7 @@ const NAV: { path: string; label: string; short?: string; ico: string; tab: bool
 
 function section(path: string): string {
   const first = '/' + (path.split('/')[1] ?? '');
-  const map: Record<string, string> = { '/steg': '/kurs', '/modul': '/kurs', '/lektion': '/kurs', '/ovning': '/kurs', '/uppdrag': '/kurs', '/repetition': '/kurs', '/pass': '/traning' };
+  const map: Record<string, string> = { '/steg': '/kurs', '/modul': '/kurs', '/lektion': '/kurs', '/ovning': '/kurs', '/uppdrag': '/kurs', '/repetition': '/kurs', '/pass': '/traning', '/snabb': '/traning' };
   return map[first] ?? first;
 }
 
@@ -108,6 +111,12 @@ export function App() {
       break;
     case 'pass':
       page = <TrainingPage daily query={query} />;
+      break;
+    case 'snabb':
+      page = <QuickPage />;
+      break;
+    case 'misstag':
+      page = <MistakesPage />;
       break;
     case 'utbildning':
     case 'prov':

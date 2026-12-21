@@ -24,7 +24,7 @@ export type SkillProfile = Record<Dimension, number>;
 /** Vilken förmåga en övningstyp mäter. */
 export function dimensionOf(kind: string): Dimension {
   if (kind === 'predict' || kind === 'trace' || kind === 'visualize') return 'lasa';
-  if (kind === 'fix' || kind === 'review') return 'fel';
+  if (kind === 'fix' || kind === 'review' || kind === 'tapline') return 'fel';
   if (kind === 'write' || kind === 'mission') return 'praktisk';
   return 'teori';
 }
@@ -60,7 +60,8 @@ export function skillProfile(s: AppState): Partial<Record<Topic, SkillProfile>> 
   };
   for (const a of s.attempts) {
     const dim = dimensionOf(a.kind);
-    const practical = dim === 'fel' || dim === 'praktisk';
+    // Att trycka på en rad visar att du ser felet, men inte att du kan rätta det själv.
+    const practical = (dim === 'fel' || dim === 'praktisk') && a.kind !== 'tapline';
     add(a.topic, {
       at: a.at,
       dim,
