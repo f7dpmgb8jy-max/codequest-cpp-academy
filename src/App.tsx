@@ -178,7 +178,7 @@ export function App() {
         <ThemeToggle withLabel />
       </nav>
       <main className="main">
-        {saveErr && <div className="banner bad">Kunde inte spara: {saveErr}. Exportera dina framsteg under Inställningar.</div>}
+        {saveErr && <div className="banner bad">Kunde inte spara. {saveErr} Exportera dina framsteg under Inställningar.</div>}
         <Suspense fallback={<p className="muted cursor-blink">Laddar</p>}>{page}</Suspense>
       </main>
       <nav className="tabbar" aria-label="Flikar">

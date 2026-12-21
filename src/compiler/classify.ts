@@ -3,7 +3,7 @@
 import type { RunRequest, RunResult } from './types';
 import { stripForChecks } from './strip';
 
-export type ErrorKind = 'ok' | 'syntax' | 'compile' | 'link' | 'runtime' | 'timeout' | 'output' | 'input' | 'network';
+export type ErrorKind = 'ok' | 'syntax' | 'compile' | 'link' | 'runtime' | 'timeout' | 'output' | 'input' | 'network' | 'stopped';
 
 export interface Classification {
   kind: ErrorKind;
@@ -20,6 +20,7 @@ const INFO: Record<ErrorKind, Omit<Classification, 'kind'>> = {
   timeout: { label: 'Tidsgräns', what: 'Programmet blev aldrig klart. Oftast en oändlig loop eller ett cin som väntar på mer inmatning.' },
   output: { label: 'För mycket output', what: 'Programmet skrev ut så mycket att det stoppades. Oftast en loop som aldrig slutar.' },
   input: { label: 'Inmatning saknas', what: 'Programmet läser med cin men inmatningsrutan var tom. Variabeln fick då inget riktigt värde.' },
+  stopped: { label: 'Stoppad', what: 'Du stoppade körningen innan resultatet kom. Koden är varken godkänd eller underkänd.' },
   network: { label: 'Tjänsten svarade inte', what: 'Koden kompilerades inte. Det säger ingenting om huruvida den är rätt eller fel.' },
 };
 
@@ -27,6 +28,7 @@ const SYNTAX_RE = /^(expected|missing terminating|stray|unterminated|extra|'else
 
 export function classifyResult(r: RunResult, req?: Pick<RunRequest, 'code' | 'stdin'>): Classification {
   const of = (kind: ErrorKind): Classification => ({ kind, ...INFO[kind] });
+  if (r.stopped) return of('stopped');
   if (r.phase === 'service') return of(r.timedOut ? 'timeout' : 'network');
   if (r.phase === 'compile') {
     const first = r.diagnostics.find((d) => d.severity === 'error');

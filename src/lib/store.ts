@@ -6,6 +6,8 @@ import type { NotePage } from '../content/notes';
 
 export const STORAGE_KEY = 'codequest:v1';
 export const SCHEMA_VERSION = 2;
+/** En sparfil som inte gick att läsa läggs undan här i stället för att skrivas över. */
+export const BROKEN_KEY = 'codequest:v1-trasig';
 /** Säkerhetskopia av sparfilen från före kursen (version 1). */
 export const BACKUP_KEY = 'codequest:v1-backup';
 
@@ -54,12 +56,47 @@ export interface ExerciseStatus {
   lastAt: string;
 }
 
+/** En fil utöver huvudfilen i ett projekt i Studion. */
+export interface ProjectFile {
+  name: string;
+  code: string;
+}
+
+export interface ProjectTest {
+  name: string;
+  stdin: string;
+  expected: string;
+}
+
+/**
+ * Ett program i Studion. Fälten efter updatedAt tillkom i 3.0 och är valfria, så att äldre program
+ * och säkerhetskopior fungerar oförändrade.
+ */
 export interface WorkshopFile {
   id: string;
   name: string;
+  /** Huvudfilen (den med main). */
   code: string;
   stdin: string;
   updatedAt: string;
+  mainName?: string;
+  files?: ProjectFile[];
+  folder?: string;
+  /** Unreal-kod kan inte kompileras i appen. */
+  kind?: 'cpp' | 'unreal';
+  tests?: ProjectTest[];
+  plan?: string;
+  docs?: string;
+}
+
+/** Egen statistik för Debugging Academy. */
+export interface DebugStat {
+  tries: number;
+  solved: boolean;
+  /** Högsta hjälpnivå som använts (0 = helt själv). */
+  help: number;
+  explained: boolean;
+  at: string;
 }
 
 export interface Note {
@@ -118,6 +155,10 @@ export interface Settings {
   /** Ljudeffekter i övningar och prov. */
   sound: 'av' | 'lag' | 'normal';
   selfAssessment: Partial<Record<Topic, number>>;
+  /** Hur förklaringar formuleras. */
+  explainStyle: 'enkel' | 'niva' | 'teknisk' | 'unreal';
+  /** Lokal AI: av tills användaren själv laddar ned och slår på en modell. */
+  localAi: { on: boolean; model: string | null };
 }
 
 export interface AppState {
@@ -144,6 +185,7 @@ export interface AppState {
   lastLocation: { path: string; title: string } | null;
   missions: Record<string, MissionState>;
   diagnosis: Diagnosis | null;
+  debug: Record<string, DebugStat>;
   /** Kursen: klara steg som inte syns i andra fält (repetition, delprov, stort prov). */
   course: { done: Record<string, string>; startedAt: string; checks: Record<string, number[]> };
 }
@@ -176,6 +218,8 @@ export function defaultState(): AppState {
       showStreak: false,
       sound: 'normal',
       selfAssessment: {},
+      explainStyle: 'niva',
+      localAi: { on: false, model: null },
     },
     lessonsDone: {},
     attempts: [],
@@ -196,6 +240,7 @@ export function defaultState(): AppState {
     lastLocation: null,
     missions: {},
     diagnosis: null,
+    debug: {},
     course: { done: {}, startedAt: new Date().toISOString(), checks: {} },
   };
 }
@@ -225,8 +270,9 @@ export function migrate(raw: unknown): AppState {
 }
 
 function load(): AppState {
+  let txt: string | null = null;
   try {
-    const txt = localStorage.getItem(STORAGE_KEY);
+    txt = localStorage.getItem(STORAGE_KEY);
     if (!txt) return defaultState();
     const raw = JSON.parse(txt);
     if ((raw?.version ?? 1) < 2 && !localStorage.getItem(BACKUP_KEY)) {
@@ -241,6 +287,11 @@ function load(): AppState {
     if ((raw?.version ?? 1) < 2) localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
     return migrated;
   } catch {
+    try {
+      if (txt) localStorage.setItem(BROKEN_KEY, txt);
+    } catch {
+      /* ingen plats: då finns originalet kvar tills nästa sparning */
+    }
     return defaultState();
   }
 }
@@ -250,29 +301,29 @@ const listeners = new Set<() => void>();
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let saveError: string | null = null;
 
+function save() {
+  saveTimer = null;
+  const before = saveError;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    saveError = null;
+  } catch (e) {
+    saveError = 'Lagringen kan vara full.';
+    console.error(e);
+  }
+  // Varningen ska synas direkt, inte först när något annat ändras.
+  if (before !== saveError) listeners.forEach((l) => l());
+}
+
 function persist() {
   if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      saveError = null;
-    } catch (e) {
-      saveError = 'Kunde inte spara (lagringen kan vara full). Exportera en säkerhetskopia.';
-      console.error(e);
-    }
-  }, 250);
+  saveTimer = setTimeout(save, 250);
 }
 
 export function flushSave() {
-  if (saveTimer) {
-    clearTimeout(saveTimer);
-    saveTimer = null;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* visas via saveError */
-    }
-  }
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  save();
 }
 
 export function getSaveError() {
@@ -324,6 +375,17 @@ export function importJson(text: string): AppState {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', flushSave);
+  // Appen kan vara öppen i två flikar (eller i Safari och på hemskärmen). Utan detta skriver den
+  // flik som sparar sist över den andras framsteg.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== STORAGE_KEY || !e.newValue || saveTimer) return;
+    try {
+      state = migrate(JSON.parse(e.newValue));
+      listeners.forEach((l) => l());
+    } catch {
+      /* ofullständig skrivning: behåll det vi har */
+    }
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushSave();
   });

@@ -191,7 +191,7 @@ function buildFix(category: string, d: Diagnostic, code: string, a: Analysis): {
 
 export function diagnose(r: RunResult, code: string, stdin = '', files: { name: string; code: string }[] = []): Diagnosis | null {
   const classification = classifyResult(r, { code, stdin });
-  if (classification.kind === 'ok' || classification.kind === 'network') return null;
+  if (['ok', 'network', 'stopped'].includes(classification.kind)) return null;
   const errors = r.diagnostics.filter((d) => d.severity === 'error');
   if (r.phase === 'compile') {
     const d = errors[0];

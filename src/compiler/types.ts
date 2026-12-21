@@ -29,6 +29,8 @@ export interface RunResult {
   serviceMessage?: string;
   /** Appens egen tidsgräns löpte ut innan tjänsten svarade. */
   timedOut?: boolean;
+  /** Användaren tryckte på Stoppa. */
+  stopped?: boolean;
 }
 
 export interface SourceFile {
