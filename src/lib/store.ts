@@ -115,6 +115,8 @@ export interface Settings {
   dailyMinutes: number;
   daysPerWeek: number;
   showStreak: boolean;
+  /** Ljudeffekter i övningar och prov. */
+  sound: 'av' | 'lag' | 'normal';
   selfAssessment: Partial<Record<Topic, number>>;
 }
 
@@ -172,6 +174,7 @@ export function defaultState(): AppState {
       dailyMinutes: 45,
       daysPerWeek: 4,
       showStreak: false,
+      sound: 'normal',
       selfAssessment: {},
     },
     lessonsDone: {},

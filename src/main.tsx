@@ -1,10 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { startSoundUnlock } from './lib/sound';
 import { startStudyTimer } from './lib/studyTime';
 import './styles.css';
 
 startStudyTimer();
+startSoundUnlock();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
