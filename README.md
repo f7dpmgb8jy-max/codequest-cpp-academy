@@ -16,7 +16,12 @@ En personlig, svenskspråkig app för att lära sig C++ inför spelutveckling i 
 - **Visualiseringar** (steg framåt/bakåt) för if/else, logik, char, while, for, break, continue, nästlade villkor och loopar, funktioner, scope, arrays och vector – förberäknade och kontrollerade mot g++.
 - **Granska kod:** AI-liknande kod att granska och rätta mot riktiga tester, och jämförelser av två lösningar.
 - **Spelmatematik:** 14 moduler (koordinater, vektorer, avstånd, normalisering, skalärprodukt, vinklar, lerp, deltaTime m.m.) med interaktiv vektorlek.
-- **Kodverkstad, projekt, anteckningar och sökbar referens.** Allt sparas lokalt; export/import som JSON. Anteckningsboken kan importeras från en egen JSON-fil och stannar på enheten.
+- **Studio:** projekt med flera riktiga filer, flikar, sök och ersätt, vikning, symbollista, tester, versionshistorik med jämförelse, plan, import och export (.cpp, .h, zip). Text till och kod från Claude Code, med jämförelse innan något införs.
+- **Hjälp med fel i fem steg:** från ledtråd till färdigt förslag. Koden ändras först när du har sett ändringen och godkänt den.
+- **Felsökning:** 22 trasiga program med riktiga felmeddelanden. **Skapa kod:** 12 programmallar i tre nivåer som testas med kompilatorn och kan bli övningar. **Förklara med egna ord:** regelbaserad bedömning.
+- **Unreal-kod** kan klistras in, förklaras och kontrolleras mot vanliga misstag. Den kan inte kompileras i appen.
+- **Ingen AI-modell.** Sju lokala modeller testades och valdes bort, se [docs/decisions/005-lokal-ai.md](docs/decisions/005-lokal-ai.md).
+- **Projekt, anteckningar och sökbar referens.** Allt sparas lokalt; export/import som JSON. Anteckningsboken kan importeras från en egen JSON-fil och stannar på enheten.
 
 ## Kom igång lokalt
 
@@ -36,7 +41,7 @@ pnpm verify:cpp   # kör alla facit, lösningar och exempel mot g++ (kräver g++
 
 ## Lägg till på iPhone
 
-Öppna adressen i Safari → Dela → **Lägg till på hemskärmen**. Appen startar då i helskärm och fungerar offline för sidor du redan har öppnat. Kompilering kräver nätverk. En ny version laddas när appen öppnas med nät; sparade framsteg ligger kvar (de finns i webbläsarens lagring, inte i cachen).
+Öppna adressen i Safari → Dela → **Lägg till på hemskärmen**. Appen startar då i helskärm och fungerar offline några sekunder efter första öppningen med nät. Kompilering kräver nätverk. En ny version laddas när appen öppnas med nät; sparade framsteg ligger kvar (de finns i webbläsarens lagring, inte i cachen).
 
 ## Kompileringstjänster och rättning
 
@@ -46,7 +51,7 @@ Villkor, integritet och gränser för Compiler Explorer och Wandbox, felkategori
 
 ```bash
 pnpm test         # allt: logik, regressionstester och alla facit mot g++ (cirka 7 minuter)
-npx vitest run tests/unit   # bara logik och regressionstester (cirka 1 sekund)
+npx vitest run tests/unit   # bara logik och regressionstester (cirka 6 sekunder)
 ```
 
 ## Lägga till innehåll

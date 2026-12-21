@@ -87,7 +87,7 @@ describe('uppgradering från 2.1', () => {
     const m = migrate(structuredClone(old));
     expect(m).toMatchObject(old);
     expect(m.debug).toEqual({});
-    expect(m.settings).toMatchObject({ theme: 'light', localAi: { on: false, model: null }, explainStyle: 'niva' });
+    expect(m.settings).toMatchObject({ theme: 'light', explainStyle: 'niva' });
   });
 });
 

@@ -79,6 +79,24 @@ function TrainingSetup({ initial }: { initial: Topic[] }) {
         </a>
       </div>
 
+      <ul className="list card">
+        {[
+          ['/felsok', 'Felsökning', 'Laga trasiga program med riktiga felmeddelanden'],
+          ['/forklara', 'Förklara med egna ord', 'Skriv svaret själv och få det bedömt'],
+          ['/skapa', 'Skapa kod', 'Få ett program från en beskrivning och gör övningar av det'],
+        ].map(([to, title, text]) => (
+          <li key={to}>
+            <a className="list-link" href={href(to)}>
+              <span>
+                {title}
+                <span className="muted small"> · {text}</span>
+              </span>
+              <span className="muted">›</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
       <p className="small">
         <a href={href('/visualisera')}>Visualiseringar</a> – stega igenom if, loopar, funktioner, scope, arrayer och vector rad för rad. ·{' '}
         <a href={href('/granska')}>Granska kod</a> – AI-utvecklarläget. · <a href={href('/matte')}>Spelmatematik</a> · <a href={href('/profil')}>Kunskapsprofil</a>

@@ -220,7 +220,7 @@ function LearnStep({ lessonId, onNext }: { lessonId: string; onNext: () => void 
           </button>
         )}
       </div>
-      {/```cpp\n/.test(card.body) && <p className="fine">Kodexemplen kan du öppna i Kodverkstaden och ändra själv.</p>}
+      {/```cpp\n/.test(card.body) && <p className="fine">Kodexemplen kan du öppna i Studion och ändra själv.</p>}
       {last && <RelatedNotes moduleId={found.module.id} />}
     </div>
   );

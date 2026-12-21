@@ -11,7 +11,7 @@ export const STEP_ICON: Record<StepKind, string> = { learn: '▤', exercise: '?'
 export function ContinueCard() {
   const s = useAppState();
   const nx = nextStep(s);
-  if (!nx) return <div className="banner good">Hela kursen är klar! Fortsätt öva med repetition och i Kodverkstaden.</div>;
+  if (!nx) return <div className="banner good">Hela kursen är klar! Fortsätt öva med repetition och i Studion.</div>;
   const started = Object.keys(s.lessonsDone).length > 0;
   const pos = stepPosition(nx.part, nx.index);
   return (

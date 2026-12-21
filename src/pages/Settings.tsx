@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { href } from '../lib/router';
 import { TOPIC_LABEL } from '../content';
 import type { Topic } from '../content/types';
 import { exportJson, importJson, replaceState, update, useAppState, defaultState, type Settings } from '../lib/store';
@@ -182,7 +183,9 @@ export function SettingsPage() {
 
       <div className="card">
         <h2>AI</h2>
-        <p className="small">Appen har ingen inbyggd AI och gör inga betalda anrop. "Be Claude om hjälp" och studierapporten skapar text som du själv klistrar in hos Claude. Fria textsvar bedöms av dig, inte av appen.</p>
+        <p className="small">
+          Appen har ingen inbyggd AI och gör inga betalda anrop. Hjälpen bygger på en riktig kompilator och fasta regler. <a href={href('/hjalpen')}>Läs vad som är vad</a>.
+        </p>
       </div>
 
       <div className="card">

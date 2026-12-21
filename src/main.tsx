@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { App, warmPages } from './App';
 import { startSoundUnlock } from './lib/sound';
 import { startStudyTimer } from './lib/studyTime';
 import './styles.css';
@@ -17,6 +17,10 @@ createRoot(document.getElementById('root')!).render(
 // Service worker: appen fungerar offline (utom kompilering, som kräver nätet).
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => setTimeout(() => void warmPages(), 4000))
+      .catch(() => {});
   });
 }

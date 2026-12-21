@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react';
-import { CodeEditor, type CodeEditorHandle } from '../editor/CodeEditor';
+import { CodeEditor, type CodeEditorHandle, type Selection } from '../editor/CodeEditor';
 import { KeyBar } from '../editor/KeyBar';
 import { activeBackend, copyForOnlineGdb, runCode, type RunResult } from '../compiler';
 import { OutputView } from './OutputView';
 import { update } from '../lib/store';
 import { explainDiagnostic } from '../compiler/explain';
+import { AlternativesPanel } from './assist/AlternativesPanel';
 import { ErrorHelp } from './assist/ErrorHelp';
+import { ExplainPanel } from './assist/ExplainPanel';
+import { ReviewPanel } from './assist/ReviewPanel';
 
 interface Props {
   code: string;
@@ -42,9 +45,16 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
   const stop = useRef<AbortController | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
   const [copied, setCopied] = useState('');
+  const [sel, setSel] = useState<Selection | null>(null);
+  const [panel, setPanel] = useState<'' | 'forklara' | 'granska' | 'annat'>('');
+  const [range, setRange] = useState<{ from: number; to: number } | null>(null);
+  const [ranCode, setRanCode] = useState('');
+  const goTo = (l: number) => editor.current?.goTo(l);
   const shown = externalResult ?? result;
   const errorLines = shown?.phase === 'compile' ? shown.diagnostics.filter((d) => d.severity === 'error').map((d) => d.line) : [];
   const backend = activeBackend();
+  // Ingen hjälp i prov, och i felsökningsträningen bara den hjälp som är öppen.
+  const assist = autocomplete && (!help || help.max >= 5);
 
   async function run() {
     setRunning(true);
@@ -53,6 +63,7 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
     const r = await runCode({ code, stdin }, stop.current.signal);
     if (countErrors) recordCompileErrors(r);
     setResult(r);
+    setRanCode(code + stdin);
     setRunning(false);
   }
 
@@ -69,7 +80,7 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
 
   return (
     <div className="workbench">
-      <CodeEditor ref={editor} value={code} onChange={onChange} errorLines={errorLines} highlightLines={highlightLines} minHeight={minHeight} autocomplete={autocomplete} />
+      <CodeEditor ref={editor} value={code} onChange={onChange} errorLines={errorLines} highlightLines={highlightLines} minHeight={minHeight} autocomplete={autocomplete} onSelect={autocomplete ? setSel : undefined} />
       <KeyBar editor={editor} />
       <details className="stdin-box" open={Boolean(stdinHint) || stdin.length > 0}>
         <summary>Inmatning (stdin){stdinHint ? ' – ' + stdinHint : ''}</summary>
@@ -115,8 +126,45 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
       </p>
       {running && <div className="output muted">Kompilerar och kör…</div>}
       {shown && !running && <OutputView result={shown} plain={autocomplete} />}
+      {assist && (
+        <>
+          <div className="row small assist-row">
+            {sel && sel.text.trim().length > 1 && (
+              <button
+                className="btn small primary"
+                onClick={() => {
+                  setRange({ from: sel.fromLine, to: sel.toLine });
+                  setPanel('forklara');
+                }}
+              >
+                Förklara markerad kod
+              </button>
+            )}
+            {(['forklara', 'granska', 'annat'] as const).map((k) => (
+              <button
+                key={k}
+                className={`btn small${panel === k ? ' active' : ''}`}
+                aria-expanded={panel === k}
+                onClick={() => {
+                  setRange(null);
+                  setPanel(panel === k ? '' : k);
+                }}
+              >
+                {{ forklara: 'Förklara min kod', granska: 'Granska min kod', annat: 'Annat sätt' }[k]}
+              </button>
+            ))}
+          </div>
+          {panel && (
+            <div className="help-card">
+              {panel === 'forklara' && <ExplainPanel code={code} range={range} onGoTo={goTo} />}
+              {panel === 'granska' && <ReviewPanel code={code} result={result && ranCode === code + stdin ? result : null} onGoTo={goTo} onApply={onChange} onTest={onStdinChange} onRun={() => void run()} />}
+              {panel === 'annat' && <AlternativesPanel code={code} stdin={stdin} onApply={onChange} />}
+            </div>
+          )}
+        </>
+      )}
       {/* I prov finns ingen felsökningshjälp utöver kompilatorns eget besked. */}
-      {shown && !running && autocomplete && <ErrorHelp key={`${shown.durationMs}-${shown.backend}-${shown.compilerOutput.length}`} result={shown} code={code} stdin={stdin} onApply={onChange} onGoTo={(l) => editor.current?.goTo(l)} maxLevel={help?.max} onLevel={help?.onUse} />}
+      {shown && !running && autocomplete && <ErrorHelp key={`${shown.durationMs}-${shown.backend}-${shown.compilerOutput.length}`} result={shown} code={code} stdin={stdin} onApply={onChange} onGoTo={goTo} maxLevel={help?.max} onLevel={help?.onUse} />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // Statiskt syntaxfärgat kodblock (lezer-parsern från lang-cpp, ingen editor-instans).
-import { useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { cppLanguage } from '@codemirror/lang-cpp';
 import { highlightCode, classHighlighter } from '@lezer/highlight';
 import { navigate } from '../lib/router';
@@ -48,8 +48,12 @@ export function HighlightedCode({ code, lineNumbers = false, marked = [], lineCl
   );
 }
 
+// Laddas först när någon trycker på Förklara.
+const ExplainPanel = lazy(() => import('./assist/ExplainPanel').then((m) => ({ default: m.ExplainPanel })));
+
 export function CodeBlock({ code, runnable = true }: { code: string; runnable?: boolean }) {
   const [copied, setCopied] = useState(false);
+  const [explain, setExplain] = useState(false);
   const open = () => {
     const id = `ws-${Date.now().toString(36)}`;
     update((s) => {
@@ -76,11 +80,21 @@ export function CodeBlock({ code, runnable = true }: { code: string; runnable?: 
           {copied ? 'Kopierat' : 'Kopiera'}
         </button>
         {runnable && (
-          <button className="link" onClick={open}>
-            Prova i Kodverkstad
-          </button>
+          <>
+            <button className="link" aria-expanded={explain} onClick={() => setExplain(!explain)}>
+              {explain ? 'Dölj förklaringen' : 'Förklara'}
+            </button>
+            <button className="link" onClick={open}>
+              Prova i Studion
+            </button>
+          </>
         )}
       </div>
+      {explain && (
+        <Suspense fallback={<p className="muted small">Laddar…</p>}>
+          <ExplainPanel code={code} />
+        </Suspense>
+      )}
     </div>
   );
 }

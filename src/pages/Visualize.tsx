@@ -31,7 +31,7 @@ export function VisualizePage({ id }: { id?: string }) {
       <h1>Visualiseringar</h1>
       <p className="muted small">
         Stega fram och tillbaka genom korta program och se vilken rad som körs, variablernas värden, om villkoren är sanna och vad som skrivs ut. Programmen är förinspelade och
-        kontrollerade mot en riktig kompilator – det här är inte en tolk för egen kod. Egen kod kör du i Kodverkstaden.
+        kontrollerade mot en riktig kompilator – det här är inte en tolk för egen kod. Egen kod kör du i Studion.
       </p>
       <ul className="list card">
         {VISUALIZATIONS.map((v) => (

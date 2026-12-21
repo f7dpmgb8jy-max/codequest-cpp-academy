@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { href, useRoute } from './lib/router';
 import { useApplyTheme } from './lib/theme';
 import { getSaveError, update } from './lib/store';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeToggle } from './components/ThemeToggle';
 
 import { HomePage } from './pages/Home';
@@ -33,6 +34,29 @@ const DebugPage = lazy(() => import('./pages/Debugging').then((m) => ({ default:
 const ExplainPage = lazy(() => import('./pages/FreeText').then((m) => ({ default: m.FreeTextPage })));
 const HelpInfoPage = lazy(() => import('./pages/HelpInfo').then((m) => ({ default: m.HelpInfoPage })));
 const SettingsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SettingsPage })));
+
+/** Hämtar alla sidor i bakgrunden, så att de finns offline även om de inte har öppnats än. */
+export function warmPages() {
+  return Promise.allSettled([
+    import('./pages/Course'),
+    import('./pages/Create'),
+    import('./pages/Debugging'),
+    import('./pages/FreeText'),
+    import('./pages/HelpInfo'),
+    import('./pages/Learn'),
+    import('./pages/Math'),
+    import('./pages/Missions'),
+    import('./pages/Notes'),
+    import('./pages/Profile'),
+    import('./pages/Projects'),
+    import('./pages/Reference'),
+    import('./pages/Review'),
+    import('./pages/Settings'),
+    import('./pages/Training'),
+    import('./pages/Visualize'),
+    import('./pages/Workshop'),
+  ]);
+}
 
 const NAV: { path: string; label: string; short?: string; ico: string; tab: boolean }[] = [
   { path: '/', label: 'Hem', ico: '⌂', tab: true },
@@ -199,7 +223,9 @@ export function App() {
       </nav>
       <main className="main">
         {saveErr && <div className="banner bad">Kunde inte spara. {saveErr} Exportera dina framsteg under Inställningar.</div>}
-        <Suspense fallback={<p className="muted cursor-blink">Laddar</p>}>{page}</Suspense>
+        <ErrorBoundary resetKey={path}>
+          <Suspense fallback={<p className="muted cursor-blink">Laddar</p>}>{page}</Suspense>
+        </ErrorBoundary>
       </main>
       <nav className="tabbar" aria-label="Flikar">
         {NAV.filter((n) => n.tab).map((n) => (

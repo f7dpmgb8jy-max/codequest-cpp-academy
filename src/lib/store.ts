@@ -157,8 +157,6 @@ export interface Settings {
   selfAssessment: Partial<Record<Topic, number>>;
   /** Hur förklaringar formuleras. */
   explainStyle: 'enkel' | 'niva' | 'teknisk' | 'unreal';
-  /** Lokal AI: av tills användaren själv laddar ned och slår på en modell. */
-  localAi: { on: boolean; model: string | null };
 }
 
 export interface AppState {
@@ -219,7 +217,6 @@ export function defaultState(): AppState {
       sound: 'normal',
       selfAssessment: {},
       explainStyle: 'niva',
-      localAi: { on: false, model: null },
     },
     lessonsDone: {},
     attempts: [],
