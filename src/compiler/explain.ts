@@ -49,7 +49,55 @@ const RULES: { re: RegExp; category: string; title: string; text: (m: RegExpMatc
     text: () => 'En instruktion avslutas inte med ;. Titta på den rapporterade raden och raden ovanför.',
   },
   {
-    re: /'(.+)' was not declared in this scope/,
+    re: /forbids comparison between pointer and integer/,
+    category: 'strang-char',
+    title: 'Ett tecken jämförs med en text',
+    text: () => 'Ena sidan är ett tecken (char) och den andra en text med dubbla citattecken. Skriv tecknet med enkla: \'a\'. Ordet "pointer" i meddelandet är kompilatorns sätt att säga text.',
+  },
+  {
+    re: /invalid conversion from 'const char\*' to 'char'|cannot convert 'const char.*' to 'char'/,
+    category: 'strang-char',
+    title: 'Text i en char',
+    text: () => 'Dubbla citattecken gör en text (flera tecken), men en char rymmer bara ett tecken. Skriv \'A\' med enkla citattecken.',
+  },
+  {
+    re: /'(\w+)' does not name a type/,
+    category: 'typnamn',
+    title: 'Okänd datatyp',
+    text: (m) => `"${m[1]}" är inget typnamn som kompilatorn känner till här. Det kan vara ett stavfel, en saknad #include, eller en vanlig instruktion som hamnat utanför main().`,
+  },
+  {
+    re: /has no member named '(\w+)'/,
+    category: 'medlem',
+    title: 'Medlemmen finns inte',
+    text: (m) => `Typen har ingen variabel eller funktion som heter "${m[1]}". Kontrollera stavningen och vilken typ variabeln har.`,
+  },
+  {
+    re: /'.+' is private within this context/,
+    category: 'privat',
+    title: 'Medlemmen är privat',
+    text: () => 'Du försöker nå något som klassen skyddar med private. Gå via en public-funktion i stället.',
+  },
+  {
+    re: /no matching function for call to '(.+)'/,
+    category: 'argument',
+    title: 'Ingen funktion passar anropet',
+    text: (m) => `Anropet ${m[1]} stämmer inte med någon version av funktionen. Jämför antal argument och deras typer med funktionens parametrar.`,
+  },
+  {
+    re: /assignment of read-only variable '(.+)'/,
+    category: 'const',
+    title: 'const kan inte ändras',
+    text: (m) => `"${m[1]}" är const och får inte få ett nytt värde. Ta bort const om den ska kunna ändras.`,
+  },
+  {
+    re: /stray '(.+)' in program/,
+    category: 'tecken',
+    title: 'Ett tecken som inte hör hemma i C++',
+    text: () => 'Ofta typografiska citattecken (“ ”) som kommit med från telefonens tangentbord eller en kopierad text. Byt till raka: ".',
+  },
+  {
+    re: /'([^']+)' was not declared in this scope/,
     category: 'odeklarerad',
     title: 'Namnet finns inte',
     text: (m) =>
