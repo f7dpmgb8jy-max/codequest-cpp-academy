@@ -1,7 +1,9 @@
-import type { CompilerBackend, Diagnostic, RunRequest, RunResult } from './types';
+import type { CompilerBackend, Diagnostic, RunRequest, RunResult, SourceFile } from './types';
 import { MAX_OUTPUT_CHARS } from './types';
 
-const DIAG_RE = /^(?:<source>|prog\.cc|example\.cpp|main\.cpp):(\d+):(\d+):\s*(fatal error|error|warning|note):\s*(.*)$/;
+const MAIN_NAMES = ['<source>', 'prog.cc', 'example.cpp', 'main.cpp'];
+const DIAG_RE = /^([^\s:]+):(\d+):(\d+):\s*(fatal error|error|warning|note):\s*(.*)$/;
+const LINK_RE = /^(?:.*?([^\s/:]+):(?:(\d+):)?\([^)]*\):\s*)?(?:.*:\s*)?((?:undefined reference to|multiple definition of) .*)$/;
 
 // eslint-disable-next-line no-control-regex
 const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
@@ -9,21 +11,34 @@ const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
 export function parseDiagnostics(text: string): Diagnostic[] {
   const out: Diagnostic[] = [];
   for (const raw of text.split('\n')) {
-    const m = DIAG_RE.exec(stripAnsi(raw).trim());
+    const line = stripAnsi(raw).trim();
+    const m = DIAG_RE.exec(line);
     if (m) {
-      const sev = m[3] === 'fatal error' ? 'error' : (m[3] as Diagnostic['severity']);
-      out.push({ line: Number(m[1]), column: Number(m[2]), severity: sev, message: m[4] });
+      if (m[1].startsWith('/')) continue; // Rader i standardbibliotekets egna filer.
+      const sev = m[4] === 'fatal error' ? 'error' : (m[4] as Diagnostic['severity']);
+      const d: Diagnostic = { line: Number(m[2]), column: Number(m[3]), severity: sev, message: m[5] };
+      if (!MAIN_NAMES.includes(m[1])) d.file = m[1];
+      out.push(d);
+      continue;
+    }
+    const l = LINK_RE.exec(line);
+    if (l) {
+      const d: Diagnostic = { line: Number(l[2] ?? 0), column: 0, severity: 'error', message: l[3].replace(/`/g, "'") };
+      if (l[1] && !MAIN_NAMES.includes(l[1]) && /\.(cpp|cc|h|hpp)$/.test(l[1])) d.file = l[1];
+      if (!out.some((x) => x.message === d.message)) out.push(d);
     }
   }
   return out;
 }
+
+const cppFiles = (files: SourceFile[] = []) => files.filter((f) => /\.(cpp|cc|cxx)$/i.test(f.name)).map((f) => f.name);
 
 function limit(s: string): { text: string; truncated: boolean } {
   if (s.length <= MAX_OUTPUT_CHARS) return { text: s, truncated: false };
   return { text: s.slice(0, MAX_OUTPUT_CHARS), truncated: true };
 }
 
-function serviceError(backend: string, started: number, message: string): RunResult {
+function serviceError(backend: string, started: number, message: string, timedOut = false): RunResult {
   return {
     phase: 'service',
     diagnostics: [],
@@ -36,6 +51,7 @@ function serviceError(backend: string, started: number, message: string): RunRes
     backend,
     durationMs: Date.now() - started,
     serviceMessage: message,
+    ...(timedOut ? { timedOut } : {}),
   };
 }
 
@@ -48,8 +64,10 @@ async function postJson(url: string, body: unknown, signal?: AbortSignal): Promi
   });
 }
 
+const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
+
 function networkMessage(e: unknown): string {
-  if (e instanceof DOMException && e.name === 'AbortError') return 'Körningen stoppades efter 30 sekunder. Har programmet en oändlig loop, eller väntar det på mer inmatning?';
+  if (isAbort(e)) return 'Inget svar inom 30 sekunder, så körningen stoppades. Har programmet en oändlig loop, eller väntar det på mer inmatning?';
   if (typeof navigator !== 'undefined' && !navigator.onLine) return 'Du verkar vara offline. Kodkörning kräver internet.';
   return 'Kunde inte nå kompileringstjänsten. Försök igen eller byt tjänst i Inställningar.';
 }
@@ -69,20 +87,21 @@ export const compilerExplorer: CompilerBackend = {
         {
           source: req.code,
           options: {
-            userArguments: '-std=c++20 -Wall -fdiagnostics-color=never',
+            userArguments: ['-std=c++20 -Wall -fdiagnostics-color=never', ...cppFiles(req.files)].join(' '),
             executeParameters: { args: [], stdin: req.stdin },
             compilerOptions: { executorRequest: true },
             filters: { execute: true },
             tools: [],
             libraries: [],
           },
+          files: (req.files ?? []).map((f) => ({ filename: f.name, contents: f.code })),
           lang: 'c++',
           allowStoreCodeDebug: false,
         },
         signal,
       );
     } catch (e) {
-      return serviceError(this.name, started, networkMessage(e));
+      return serviceError(this.name, started, networkMessage(e), isAbort(e));
     }
     if (res.status === 429) return serviceError(this.name, started, 'Tjänsten säger att det gjorts för många körningar. Vänta en stund.');
     if (!res.ok) return serviceError(this.name, started, `Tjänsten svarade med fel (${res.status}).`);
@@ -138,11 +157,19 @@ export const wandbox: CompilerBackend = {
     try {
       res = await postJson(
         'https://wandbox.org/api/compile.json',
-        { code: req.code, compiler: 'gcc-13.2.0', options: 'warning,c++20', stdin: req.stdin, save: false },
+        {
+          code: req.code,
+          codes: (req.files ?? []).map((f) => ({ file: f.name, code: f.code })),
+          compiler: 'gcc-13.2.0',
+          options: 'warning,c++20',
+          'compiler-option-raw': cppFiles(req.files).join('\n'),
+          stdin: req.stdin,
+          save: false,
+        },
         signal,
       );
     } catch (e) {
-      return serviceError(this.name, started, networkMessage(e));
+      return serviceError(this.name, started, networkMessage(e), isAbort(e));
     }
     if (res.status === 429) return serviceError(this.name, started, 'Tjänsten säger att det gjorts för många körningar. Vänta en stund.');
     if (!res.ok) return serviceError(this.name, started, `Tjänsten svarade med fel (${res.status}).`);

@@ -7,6 +7,8 @@ export interface Diagnostic {
   column: number;
   severity: 'error' | 'warning' | 'note';
   message: string;
+  /** Filnamn när felet finns i en annan fil än huvudfilen. */
+  file?: string;
 }
 
 export interface RunResult {
@@ -25,11 +27,21 @@ export interface RunResult {
   durationMs: number;
   /** Meddelande när tjänsten inte gick att nå. */
   serviceMessage?: string;
+  /** Appens egen tidsgräns löpte ut innan tjänsten svarade. */
+  timedOut?: boolean;
+}
+
+export interface SourceFile {
+  name: string;
+  code: string;
 }
 
 export interface RunRequest {
+  /** Huvudfilen (den med main). */
   code: string;
   stdin: string;
+  /** Övriga filer. Alla .cpp-filer kompileras och länkas ihop på riktigt hos tjänsten. */
+  files?: SourceFile[];
 }
 
 export interface CompilerBackend {

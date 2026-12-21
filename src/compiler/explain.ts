@@ -11,6 +11,31 @@ export interface ErrorExplanation {
 
 const RULES: { re: RegExp; category: string; title: string; text: (m: RegExpMatchArray) => string }[] = [
   {
+    re: /undefined reference to 'main'/,
+    category: 'lankning',
+    title: 'main saknas',
+    text: () => 'Programmet har ingen main(). Alla vanliga C++-program måste ha exakt en int main(). Kontrollera stavningen (main, inte Main).',
+  },
+  {
+    re: /undefined reference to '(.+)'/,
+    category: 'lankning',
+    title: 'Funktionen finns bara till namnet',
+    text: (m) =>
+      `Kompilatorn hittade en deklaration av ${m[1]} men länkaren hittade aldrig funktionens kod. Vanliga orsaker: du skrev bara prototypen (raden med ;), funktionen har andra parametrar där den definieras, eller så saknas en .cpp-fil i projektet.`,
+  },
+  {
+    re: /multiple definition of '(.+)'/,
+    category: 'lankning',
+    title: 'Definierad två gånger',
+    text: (m) => `${m[1]} har kod på två ställen. Lägg bara deklarationen i .h-filen och koden i en enda .cpp-fil.`,
+  },
+  {
+    re: /([\w./]+): No such file or directory/,
+    category: 'include',
+    title: 'Filen hittades inte',
+    text: (m) => `#include hittar inte "${m[1]}". Kontrollera stavningen. Egna filer skrivs med citattecken, "spelare.h", och bibliotek med vinklar, <iostream>.`,
+  },
+  {
     re: /expected '[,;]' (or '[,;]' )?before '(.+)'/,
     category: 'semikolon',
     title: 'Semikolon saknas',
@@ -157,6 +182,7 @@ export function explainDiagnostic(d: Diagnostic): ErrorExplanation | null {
 
 export function explainRuntime(r: RunResult): string | null {
   if (r.phase !== 'run') return null;
+  if (r.killed && r.truncated) return 'Programmet skrev ut så mycket att tjänsten stoppade det. Det är nästan alltid en loop som aldrig tar slut: kontrollera att variabeln i villkoret ändras inuti loopen.';
   if (r.killed) {
     return 'Programmet stoppades av tjänsten (tidsgräns eller för mycket output). Det beror nästan alltid på en oändlig loop: kontrollera att loopens villkor till slut blir falskt, att variabeln i villkoret ändras inuti loopen, och att det finns tillräckligt med inmatning i stdin-rutan om loopen läser med cin.';
   }

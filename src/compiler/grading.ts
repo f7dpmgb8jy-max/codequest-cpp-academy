@@ -4,6 +4,9 @@
 import type { CodeRequirement, TestCase } from '../content/types';
 import type { RunResult } from './types';
 import { runCode } from './index';
+import { stripForChecks } from './strip';
+
+export { stripForChecks };
 
 export function normalizeOutput(s: string): string {
   return s
@@ -51,15 +54,6 @@ export function compareOutput(test: TestCase, actual: string): { passed: boolean
     pos = idx + line.length;
   }
   return { passed: true, detail: '' };
-}
-
-/** Tar bort kommentarer och sträng-/teckenliteraler så att kodkontroller inte luras av text. */
-export function stripForChecks(code: string): string {
-  return code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\/\/[^\n]*/g, ' ')
-    .replace(/"(?:\\.|[^"\\\n])*"/g, '""')
-    .replace(/'(?:\\.|[^'\\\n])'/g, "''");
 }
 
 export function checkRequirements(code: string, reqs: CodeRequirement[] = []): { req: CodeRequirement; ok: boolean }[] {
