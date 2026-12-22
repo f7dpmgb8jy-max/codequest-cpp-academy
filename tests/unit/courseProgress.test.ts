@@ -78,7 +78,7 @@ describe('adaptiv repetition', () => {
   test('5 unika frågor som går att lösa upp, utan självbedömning, från rätt ämnen', () => {
     const s = defaultState();
     for (let seed = 1; seed < 40; seed++) {
-      const ids = repetitionItems(s, 4, seed);
+      const ids = repetitionItems(s, partTopics(4), seed);
       expect(ids).toHaveLength(5);
       expect(new Set(ids).size).toBe(5);
       for (const id of ids) {
@@ -97,7 +97,7 @@ describe('adaptiv repetition', () => {
     let w = 0;
     let i = 0;
     for (let seed = 1; seed <= 200; seed++)
-      for (const id of repetitionItems(s, 4, seed)) {
+      for (const id of repetitionItems(s, partTopics(4), seed)) {
         const t = resolveExercise(id)!.topic;
         if (t === 'while') w++;
         if (t === 'ifelse') i++;
@@ -106,7 +106,7 @@ describe('adaptiv repetition', () => {
     expect(i).toBeGreaterThan(0);
   });
   test('del 1 fungerar för ny användare', () => {
-    expect(repetitionItems(defaultState(), 0, 7)).toHaveLength(5);
+    expect(repetitionItems(defaultState(), partTopics(0), 7)).toHaveLength(5);
   });
 });
 

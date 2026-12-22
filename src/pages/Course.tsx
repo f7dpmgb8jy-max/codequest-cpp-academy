@@ -7,6 +7,7 @@ import { playSound } from '../lib/sound';
 import { useEffect, useState } from 'react';
 import { COURSE, STEP_LABEL, findPart, findStep, lessonCards, partIndex, partTopics, type CoursePart, type CourseStep } from '../content/course';
 import { TOPIC_LABEL, findLesson } from '../content';
+import type { Topic } from '../content/types';
 import { findMission } from '../content/missions';
 import { PROJECTS } from '../content/projects';
 import { getState, useAppState } from '../lib/store';
@@ -14,7 +15,8 @@ import { href, navigate } from '../lib/router';
 import { newSeed } from '../lib/random';
 import { completeLesson, LEVEL_NAMES } from '../learning/progress';
 import { currentLevel, resolveExercise } from '../learning/session';
-import { isOptional, markStepDone, nextStep, partCounts, partProgress, repetitionItems, stepDone, stepPosition, toggleCheck } from '../learning/course';
+import { isOptional, markStepDone, partCounts, partProgress, repetitionItems, stepDone, stepPosition, toggleCheck } from '../learning/course';
+import { knownTopics, topicsBefore } from '../learning/needs';
 import { findUnrealTask } from '../content/unreal';
 import { CodeBlock } from '../components/CodeBlock';
 import { Markdown } from '../components/Markdown';
@@ -160,7 +162,7 @@ function StepBody({ part, step, onNext }: { part: CoursePart; step: CourseStep; 
       return m ? <MissionView mission={m} onNext={onNext} /> : <p>Uppdraget saknas.</p>;
     }
     case 'repeat':
-      return <RepeatStep partIdx={partIndex(part.id)} stepId={step.id} onNext={onNext} />;
+      return <RepeatStep topics={topicsBefore(step.id)} stepId={step.id} onNext={onNext} />;
     case 'exam':
       return <ExamStep part={part} step={step} onNext={onNext} />;
     case 'project':
@@ -227,8 +229,8 @@ function LearnStep({ lessonId, onNext }: { lessonId: string; onNext: () => void 
 }
 
 /** Repetition: 5 frågor viktade mot dina svaga ämnen. Används som kurssteg och fritt från Hem. */
-export function RepeatStep({ partIdx, stepId, onNext }: { partIdx: number; stepId?: string; onNext?: () => void }) {
-  const [items] = useState(() => repetitionItems(getState(), Math.max(0, partIdx), newSeed()));
+export function RepeatStep({ topics, stepId, onNext }: { topics: Topic[]; stepId?: string; onNext?: () => void }) {
+  const [items] = useState(() => repetitionItems(getState(), topics, newSeed()));
   const [history, setHistory] = useState<TrainingHistoryItem[]>([]);
   const [retry, setRetry] = useState<(Retry & { i: number; started: boolean }) | null>(null);
   const [finished, setFinished] = useState(items.length === 0);
@@ -448,17 +450,14 @@ function UnrealStep({ step, onNext }: { step: CourseStep; onNext: () => void }) 
   );
 }
 
-/** Fri repetition från Hem: samma urval som kursens repetitionssteg, för delen du är i. */
+/** Fri repetition från Hem: samma urval som kursens repetitionssteg, från allt du har gått igenom. */
 export function FreeRepeatPage() {
-  const s = getState();
-  const nx = nextStep(s);
-  const idx = nx ? partIndex(nx.part.id) : COURSE.length - 1;
   return (
     <div>
       <a className="back" href={href('/')}>
         ‹ Hem
       </a>
-      <RepeatStep partIdx={idx} onNext={() => navigate('/')} />
+      <RepeatStep topics={knownTopics(getState())} onNext={() => navigate('/')} />
     </div>
   );
 }

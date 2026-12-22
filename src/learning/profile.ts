@@ -1,6 +1,7 @@
 // Kunskapsprofil: fem förmågor per ämne, 0–5, beräknade ur försöksloggen och uppdragen.
 // XP och lästa lektioner påverkar inte profilen. Ett ämne räknas inte som behärskat förrän
 // praktiska uppgifter har lösts självständigt (utan ledtrådar och utan visad lösning).
+import { COURSE_TOPICS, knownTopics } from './needs';
 import { findModule } from '../content';
 import { MISSIONS } from '../content/missions';
 import type { Topic } from '../content/types';
@@ -99,10 +100,11 @@ export function masteryLevel(p: SkillProfile | undefined): number {
   return p.praktisk < 4 || p.sjalvstandig < 3 ? Math.min(3, level) : level;
 }
 
-/** Rekommenderad väg: fokusämnena först, svagast först, sedan andra påbörjade ämnen under nivå 3. */
+/** Rekommenderad väg bland det som är genomgånget: fokusämnena först, svagast först, sedan övriga under nivå 3. */
 export function recommendedPath(s: AppState): { topic: Topic; level: number; reason: string }[] {
   const prof = skillProfile(s);
-  const focus = FOCUS_TOPICS.map((t, i) => ({ t, i, level: masteryLevel(prof[t]) }))
+  const known = knownTopics(s);
+  const focus = FOCUS_TOPICS.filter((t) => known.includes(t)).map((t, i) => ({ t, i, level: masteryLevel(prof[t]) }))
     .filter((x) => x.level < 4)
     .sort((a, b) => a.level - b.level || a.i - b.i)
     .map(({ t, level }) => ({
@@ -110,9 +112,10 @@ export function recommendedPath(s: AppState): { topic: Topic; level: number; rea
       level,
       reason: level === 0 ? 'Inte testat än – ett av dina prioriterade områden.' : `Nivå ${level} av 5 – ett prioriterat område.`,
     }));
-  const others = (Object.keys(prof) as Topic[])
+  const seen = [...new Set([...known, ...(Object.keys(prof) as Topic[]).filter((t) => !COURSE_TOPICS.includes(t))])];
+  const others = seen
     .filter((t) => !FOCUS_TOPICS.includes(t) && masteryLevel(prof[t]) < 3)
-    .map((t) => ({ topic: t, level: masteryLevel(prof[t]), reason: `Nivå ${masteryLevel(prof[t])} av 5 – behöver mer självständig träning.` }))
+    .map((t) => ({ topic: t, level: masteryLevel(prof[t]), reason: prof[t] ? `Nivå ${masteryLevel(prof[t])} av 5 – behöver mer självständig träning.` : 'Genomgånget men inte övat än.' }))
     .sort((a, b) => a.level - b.level);
   return [...focus, ...others];
 }

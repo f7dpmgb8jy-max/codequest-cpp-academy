@@ -3,7 +3,7 @@ import { bestCombo, comboOf, openMistakes, runStats, startRetry } from '../../sr
 import { firstDifference } from '../../src/learning/answers';
 import { defaultState, type Attempt } from '../../src/lib/store';
 import { ALL_EXERCISES, MODULES } from '../../src/content';
-import { COURSE } from '../../src/content/course';
+import { COURSE, partTopics } from '../../src/content/course';
 import { QUICK_KINDS } from '../../src/content/types';
 import { nextTrainingItem } from '../../src/learning/training';
 import { buildExam, resolveExercise } from '../../src/learning/session';
@@ -130,7 +130,7 @@ describe('snabbövningarna i appen', () => {
   test('repetitionen i kursen kan innehålla snabbövningar', () => {
     const s = defaultState();
     const kinds = new Set<string>();
-    for (let seed = 1; seed < 80; seed++) repetitionItems(s, 6, seed).forEach((id) => kinds.add(resolveExercise(id)!.kind));
+    for (let seed = 1; seed < 80; seed++) repetitionItems(s, partTopics(6), seed).forEach((id) => kinds.add(resolveExercise(id)!.kind));
     expect(QUICK_KINDS.some((k) => kinds.has(k))).toBe(true);
   });
   test('hitta felraden mäter att hitta fel, de andra mäter teori', () => {

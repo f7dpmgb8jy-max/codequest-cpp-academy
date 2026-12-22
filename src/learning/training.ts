@@ -1,6 +1,7 @@
 // Fritt träningsläge och dagligt pass. Regelbaserat: ämnen där du svarar fel får fler
 // uppgifter, och efter ett fel kommer en liknande uppgift direkt (samma generator med nya
 // värden, eller samma ämne och helst samma övningstyp).
+import { COURSE_TOPICS, fits, knownTopics } from './needs';
 import { ALL_EXERCISES } from '../content';
 import { findGenerator, generatorsForTopic, type Generator } from '../content/generators';
 import type { Exercise, ExerciseKind, Topic } from '../content/types';
@@ -9,7 +10,7 @@ import { rng, type Rng } from '../lib/random';
 import type { AppState } from '../lib/store';
 import { nextStep } from './course';
 import { dimensionOf } from './profile';
-import { currentLevel, dueTopics, FOCUS_TOPICS, weakTopics } from './session';
+import { currentLevel, dueTopics, weakTopics } from './session';
 
 export type TrainingType = 'mix' | 'snabb' | 'teori' | 'lasa' | 'fel' | 'praktisk';
 
@@ -89,25 +90,25 @@ export function hasQuick(t: Topic): boolean {
 }
 
 /** Ett nytt frö till en generator som ger en övning som passar filtret. */
-function generatedId(r: Rng, g: Generator, f: Filter, avoid: string): string | null {
+function generatedId(r: Rng, g: Generator, f: Filter, avoid: string, known: readonly Topic[]): string | null {
   for (let i = 0; i < 30; i++) {
     const id = `${g.id}~${r.int(1, 2 ** 30)}`;
     if (id === avoid) continue;
     const ex = g.make(Number(id.split('~')[1]));
-    if (okShape(ex.kind, ex.difficulty, f)) return id;
+    if (okShape(ex.kind, ex.difficulty, f) && fits(ex, known)) return id;
   }
   return null;
 }
 
 /** Väljer en uppgift i ett ämne, med gradvis lösare filter så att det aldrig tar slut. */
-function pickInTopic(s: AppState, r: Rng, t: Topic, filters: Filter[], seen: Set<string>, avoid = '', freshOnly = false): string | null {
+function pickInTopic(s: AppState, r: Rng, t: Topic, filters: Filter[], seen: Set<string>, known: readonly Topic[], avoid = '', freshOnly = false): string | null {
   for (const f of filters) {
     for (const allowSeen of freshOnly ? [false] : [false, true]) {
-      const statics = ALL_EXERCISES.filter((e) => inTopic(e, t) && okShape(e.kind, e.difficulty, f) && e.id !== avoid && (allowSeen || !seen.has(e.id)));
+      const statics = ALL_EXERCISES.filter((e) => inTopic(e, t) && fits(e, known) && okShape(e.kind, e.difficulty, f) && e.id !== avoid && (allowSeen || !seen.has(e.id)));
       const gens = generatorsForTopic(t).filter((g) => shapes(g).some((x) => okShape(x.kind, x.difficulty, f)));
       const useGen = gens.length > 0 && (statics.length === 0 || r.chance(0.5));
       if (useGen) {
-        const id = generatedId(r, r.pick(gens), f, avoid);
+        const id = generatedId(r, r.pick(gens), f, avoid, known);
         if (id) return id;
       }
       if (statics.length) {
@@ -135,7 +136,11 @@ export function nextTrainingItem(s: AppState, cfg: TrainingConfig, history: Trai
   const before = history[history.length - 2];
   // Två missar i rad i samma ämne: byt ämne en stund. Missarna kommer ändå tillbaka i slutet av passet.
   const stuck = Boolean(last && before && last.score < 1 && before.score < 1 && last.topic === before.topic);
-  const all = cfg.topics.length ? cfg.topics : FOCUS_TOPICS;
+  const learnt = knownTopics(s);
+  // Väljer man själv ett ämne längre fram får det och allt före det vara med, men inget senare.
+  const reach = Math.max(-1, ...cfg.topics.map((t) => COURSE_TOPICS.indexOf(t)));
+  const known = [...new Set([...learnt, ...COURSE_TOPICS.slice(0, reach + 1)])];
+  const all = cfg.topics.length ? cfg.topics : learnt;
   const others = all.filter((t) => t !== last?.topic);
   const pause = stuck && others.length > 0;
   const topics = pause ? others : all;
@@ -147,12 +152,12 @@ export function nextTrainingItem(s: AppState, cfg: TrainingConfig, history: Trai
   if (last && last.score < 1 && !pause) {
     const g = findGenerator(last.id.split('~')[0]);
     if (g && last.id.includes('~')) {
-      const id = generatedId(r, g, { type: null, difficulty: null }, last.id);
+      const id = generatedId(r, g, { type: null, difficulty: null }, last.id, known);
       if (id) return id;
     }
     if (topics.includes(last.topic)) {
       const lastKind = ALL_EXERCISES.find((e) => e.id === last.id)?.kind;
-      const id = pickInTopic(s, r, last.topic, filters(lastKind), seen, last.id, freshOnly);
+      const id = pickInTopic(s, r, last.topic, filters(lastKind), seen, known, last.id, freshOnly);
       if (id) return id;
     }
   }
@@ -171,31 +176,32 @@ export function nextTrainingItem(s: AppState, cfg: TrainingConfig, history: Trai
       break;
     }
   }
-  const order = [topic, ...r.shuffle(topics.filter((t) => t !== topic)), ...FOCUS_TOPICS];
+  const order = [topic, ...r.shuffle(topics.filter((t) => t !== topic)), ...r.shuffle(known)];
   if (freshOnly) {
     for (const t of order) {
-      const id = pickInTopic(s, r, t, filters(), seen, '', true);
+      const id = pickInTopic(s, r, t, filters(), seen, known, '', true);
       if (id) return id;
     }
   }
   for (const t of order) {
-    const id = pickInTopic(s, r, t, filtersFor(cfg), seen);
+    const id = pickInTopic(s, r, t, filtersFor(cfg), seen, known);
     if (id) return id;
   }
-  // Sista utvägen: någon fokusgenerator finns alltid.
-  return `${generatorsForTopic('while')[0].id}~${r.int(1, 2 ** 30)}`;
+  // Sista utvägen: den allra första övningen kräver ingenting.
+  return ALL_EXERCISES[0].id;
 }
 
-/** Ämnen till dagens pass: sådant som är dags att repetera, svaga ämnen och nästa kursämne. */
+/** Ämnen till dagens pass: sådant som är dags att repetera, svaga ämnen och kursämnet man är i. Aldrig något nytt. */
 export function dailyTopics(s: AppState): Topic[] {
   const out: Topic[] = [];
+  const known = knownTopics(s);
   const add = (t: Topic | undefined) => {
-    if (t && !out.includes(t)) out.push(t);
+    if (t && !out.includes(t) && (known.includes(t) || !COURSE_TOPICS.includes(t))) out.push(t);
   };
   dueTopics(s).slice(0, 2).forEach(add);
   weakTopics(s, 3).forEach(add);
   add(nextStep(s)?.step.topic);
-  if (!out.length) add(FOCUS_TOPICS[0]);
+  if (!out.length) add(known[0]);
   return out;
 }
 

@@ -1,4 +1,6 @@
+import { MODULES } from '../../src/content';
 import { describe, test, expect } from 'vitest';
+import { MODULES } from '../../src/content';
 import { defaultState } from '../../src/lib/store';
 import { TOPIC_LABEL } from '../../src/content';
 import { GENERATORS, isGeneratedId } from '../../src/content/generators';
@@ -78,6 +80,8 @@ describe('träningsläge', () => {
 
   test('dagligt pass: rätt antal unika, lösbara uppgifter', () => {
     const s = defaultState();
+    expect(dailyPlan(s, 60, 42).length).toBeGreaterThanOrEqual(8);
+    for (const m of MODULES.slice(0, 4)) for (const l of m.lessons) s.lessonsDone[l.id] = 'x';
     for (const [min, n] of [[15, 5], [30, 10], [45, 15], [60, 20]] as const) {
       const plan = dailyPlan(s, min, 42);
       expect(plan).toHaveLength(n);

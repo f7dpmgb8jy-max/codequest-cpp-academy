@@ -2,8 +2,9 @@
 // (lektioner, övningar), uppdragen och projekten så att inget behöver skrivas två gånger.
 // Ordning per modul: lär dig → några lätta frågor → (nästa lektion …) → skriv kod →
 // svårare övningar → repetition. Varje del slutar med stort prov (om något) och delprov.
-import { findModule } from './index';
-import { MISSIONS } from './missions';
+import { findModule, getStaticExercise } from './index';
+import { MISSIONS, type Mission } from './missions';
+import { codeNeeds, exerciseNeeds, missing, textNeeds } from './needs';
 import { findUnrealTask } from './unreal';
 import type { Exercise, ExerciseKind, Topic } from './types';
 
@@ -115,7 +116,39 @@ function buildSteps(plan: Omit<CoursePart, 'steps'>): CourseStep[] {
   return out.map((s, i) => ({ ...s, id: `${plan.id}-${i + 1}` }));
 }
 
-export const COURSE: CoursePart[] = PLAN.map((p) => ({ ...p, steps: buildSteps(p) }));
+export function missionNeeds(m: Mission): Topic[] {
+  return [...new Set([...codeNeeds(`${m.starter}\n${m.solution}`), ...textNeeds([m.brief, ...m.hints].join('\n'))])];
+}
+
+export function stepNeeds(step: CourseStep): Topic[] {
+  if (step.kind === 'exercise') return exerciseNeeds(getStaticExercise(step.ref)!);
+  if (step.kind === 'mission') return missionNeeds(MISSIONS.find((m) => m.id === step.ref)!);
+  return [];
+}
+
+/**
+ * Ett steg får inte använda något som inte är genomgånget. Behöver det ett senare ämne väntar det
+ * tills lektionen om ämnet är läst, och hamnar före repetitionen där. Stegens id sätts innan
+ * ordningen ändras, så att sparade framsteg fortfarande hör till rätt steg.
+ */
+function inOrder(steps: CourseStep[], known: Topic[]): CourseStep[] {
+  const out: CourseStep[] = [];
+  let waiting: CourseStep[] = [];
+  for (const step of steps) {
+    if (step.kind === 'learn' && step.topic && !known.includes(step.topic)) known.push(step.topic);
+    if (!['learn', 'exercise', 'mission'].includes(step.kind)) {
+      const ready = waiting.filter((w) => !missing(stepNeeds(w), known).length || step.kind === 'exam');
+      out.push(...ready);
+      waiting = waiting.filter((w) => !ready.includes(w));
+    }
+    if (missing(stepNeeds(step), known).length) waiting.push(step);
+    else out.push(step);
+  }
+  return out;
+}
+
+const taught: Topic[] = [];
+export const COURSE: CoursePart[] = PLAN.map((p) => ({ ...p, steps: inOrder(buildSteps(p), taught) }));
 
 const stepIndex = new Map<string, { part: CoursePart; step: CourseStep; index: number }>();
 COURSE.forEach((part) => part.steps.forEach((step, index) => stepIndex.set(step.id, { part, step, index })));

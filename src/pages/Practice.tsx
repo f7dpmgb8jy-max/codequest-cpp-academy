@@ -4,6 +4,7 @@ import type { Topic } from '../content/types';
 import { getState, useAppState } from '../lib/store';
 import { href, useRoute } from '../lib/router';
 import { LEVEL_NAMES, topicStats } from '../learning/progress';
+import { COURSE_TOPICS, knownTopics } from '../learning/needs';
 import { currentLevel, FOCUS_TOPICS, pickExercises, resolveExercise, weakTopics } from '../learning/session';
 import { ExerciseView } from '../components/exercises/ExerciseView';
 
@@ -118,7 +119,7 @@ export function PracticePage() {
         <button
           className="btn primary"
           onClick={() => {
-            setSet(pickExercises(getState(), topic, count, { difficulty: difficulty || undefined, practical: type === 'mix' ? undefined : type === 'code' }));
+            setSet(pickExercises(getState(), topic, count, { known: [...knownTopics(getState()), ...COURSE_TOPICS.slice(0, COURSE_TOPICS.indexOf(topic) + 1)], difficulty: difficulty || undefined, practical: type === 'mix' ? undefined : type === 'code' }));
             setI(0);
             setScores([]);
           }}

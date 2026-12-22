@@ -84,7 +84,7 @@ describe('Unreal-delarna', () => {
   });
   test('repetition i del 18 ger aldrig självbedömning', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const items = repetitionItems(defaultState(), 17, seed * 31);
+      const items = repetitionItems(defaultState(), partTopics(17), seed * 31);
       for (const id of items) expect(resolveExercise(id)?.kind, id).not.toBe('explain');
     }
   });

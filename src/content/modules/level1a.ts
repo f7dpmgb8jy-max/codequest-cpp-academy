@@ -72,9 +72,9 @@ export const m01: Module = {
       title: 'Var ska semikolon stå?',
       goal: 'Veta vilka rader som avslutas med semikolon.',
       prompt: 'Vilka rader ska avslutas med semikolon? Välj alla som stämmer.',
-      options: ['int gold = 50', 'int main()', 'cout << gold << endl', 'if (gold > 10)', 'return 0'],
+      options: ['using namespace std', 'int main()', 'cout << "Hej" << endl', '}', 'return 0'],
       correct: [0, 2, 4],
-      explanation: 'Instruktioner (deklarationer, utskrifter, return) avslutas med ;. Rader som öppnar ett block – main(), if (...) – gör det inte.',
+      explanation: 'Instruktioner som using, utskrifter och return avslutas med ;. Raden som öppnar blocket, int main(), och } som stänger det gör det inte.',
     },
     {
       id: 'm01-e05',
@@ -84,7 +84,7 @@ export const m01: Module = {
       difficulty: 1,
       title: 'Rätta grundprogrammet',
       goal: 'Känna igen och rätta de vanligaste syntaxfelen i programmets grundstruktur.',
-      prompt: 'Programmet ska skriva ut `Hej, äventyrare!`. Det innehåller tre fel. Markera raderna och rätta sedan koden.',
+      prompt: 'Programmet ska skriva ut `Hej, äventyrare!`. Det innehåller två fel. Markera raderna och rätta sedan koden.',
       code: cpp`
         #include <iostream>
         using namespace std
@@ -540,10 +540,10 @@ export const m03: Module = {
       difficulty: 2,
       title: 'Modulo i spel',
       goal: 'Använda % för att avgöra jämna rundor.',
-      prompt: 'Vilket villkor är sant när `turn` är ett jämnt tal?',
-      options: ['turn / 2 == 0', 'turn % 2 == 0', 'turn % 2 == 1', 'turn * 2 == 0'],
+      prompt: 'Vilken uträkning blir 0 för alla jämna `turn` och 1 för alla udda?',
+      options: ['turn / 2', 'turn % 2', 'turn - 2', 'turn * 2'],
       correct: [1],
-      explanation: 'Ett jämnt tal har resten 0 vid division med 2.',
+      explanation: '`turn % 2` är resten när turn delas med 2. Jämna tal ger resten 0, udda ger 1.',
     },
     {
       id: 'm03-e06',

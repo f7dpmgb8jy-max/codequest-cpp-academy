@@ -1474,7 +1474,9 @@ export const MISSIONS: Mission[] = [
                   }
               } else if (cmd == 'v') {
                   for (int i = 0; i < (int)quests.size(); i++) {
-                      cout << i + 1 << ". [" << (quests[i].done ? "x" : " ") << "] " << quests[i].name << endl;
+                      string mark = " ";
+                      if (quests[i].done) mark = "x";
+                      cout << i + 1 << ". [" << mark << "] " << quests[i].name << endl;
                   }
               }
           }

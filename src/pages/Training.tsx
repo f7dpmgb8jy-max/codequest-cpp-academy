@@ -11,11 +11,14 @@ import { href, navigate } from '../lib/router';
 import { newSeed } from '../lib/random';
 import { getState, useAppState } from '../lib/store';
 import { masteryLevel, skillProfile } from '../learning/profile';
-import { FOCUS_TOPICS, resolveExercise } from '../learning/session';
+import { resolveExercise } from '../learning/session';
+import { COURSE_TOPICS, knownTopics } from '../learning/needs';
 import { dailyPlan, dailyTopics, hasQuick, nextTrainingItem, TRAINING_TYPE_LABEL, type TrainingConfig, type TrainingHistoryItem, type TrainingType } from '../learning/training';
 
 const ALL_TOPICS = Object.keys(TOPIC_LABEL) as Topic[];
-const OTHER_TOPICS = ALL_TOPICS.filter((t) => !FOCUS_TOPICS.includes(t) && t !== 'unreal' && t !== 'actors' && t !== 'unrealpraktik');
+const UNREAL: Topic[] = ['unreal', 'actors', 'unrealpraktik'];
+/** Ämnen utan egen plats i kursen. */
+const EXTRA = ALL_TOPICS.filter((t) => !COURSE_TOPICS.includes(t) && !UNREAL.includes(t));
 const COUNTS: (number | null)[] = [5, 10, 20, null];
 const MINUTES = [15, 30, 45, 60] as const;
 /** Högst så här många extra liknande uppgifter läggs in i ett dagligt pass efter fel. */
@@ -39,7 +42,9 @@ function TrainingSetup({ initial }: { initial: Topic[] }) {
   const s = useAppState();
   const prof = skillProfile(s);
   const mistakes = useMemo(() => openMistakes(s).length, [s]);
-  const [topics, setTopics] = useState<Topic[]>(initial.length ? initial : FOCUS_TOPICS.slice(0, 3));
+  const [topics, setTopics] = useState<Topic[]>(initial.length ? initial : dailyTopics(s).slice(0, 3));
+  const known = knownTopics(s);
+  const later = COURSE_TOPICS.filter((t) => !known.includes(t) && !UNREAL.includes(t));
   const [difficulty, setDifficulty] = useState<number | null>(null);
   const [count, setCount] = useState<number | null>(10);
   const [type, setType] = useState<TrainingType>('mix');
@@ -59,7 +64,7 @@ function TrainingSetup({ initial }: { initial: Topic[] }) {
       <div className="card">
         <span className="lbl-head">Dagligt pass</span>
         <p className="small" style={{ marginTop: 4 }}>
-          Blandat pass med repetition, svaga ämnen och nästa kursämne just nu: {dailyTopics(s).map((t) => TOPIC_LABEL[t]).join(', ')}.
+          Blandat pass med bara det du har gått igenom. Just nu: {dailyTopics(s).map((t) => TOPIC_LABEL[t]).join(', ')}.
         </p>
         <div className="row">
           {MINUTES.map((m) => (
@@ -104,22 +109,25 @@ function TrainingSetup({ initial }: { initial: Topic[] }) {
 
       <div className="card">
         <span className="lbl-head">Eget träningspass</span>
-        <h3 style={{ marginBottom: 0 }}>Prioriterade ämnen</h3>
+        <h3 style={{ marginBottom: 0 }}>Det du har gått igenom</h3>
         <div className="chips">
-          {FOCUS_TOPICS.map((t) => (
+          {known.map((t) => (
             <Chip key={t} on={topics.includes(t)} onClick={() => toggle(t)}>
               {TOPIC_LABEL[t]} · {level(t)}
             </Chip>
           ))}
         </div>
-        <h3 style={{ marginBottom: 0 }}>Övriga ämnen</h3>
-        <div className="chips">
-          {OTHER_TOPICS.map((t) => (
-            <Chip key={t} on={topics.includes(t)} onClick={() => toggle(t)}>
-              {TOPIC_LABEL[t]}
-            </Chip>
-          ))}
-        </div>
+        <details open={topics.some((t) => later.includes(t))}>
+          <summary>Kommer senare i kursen ({later.length})</summary>
+          <p className="fine">Du kan träna på dem redan nu, men de är inte genomgångna än.</p>
+          <div className="chips">
+            {[...later, ...EXTRA].map((t) => (
+              <Chip key={t} on={topics.includes(t)} onClick={() => toggle(t)}>
+                {TOPIC_LABEL[t]}
+              </Chip>
+            ))}
+          </div>
+        </details>
         <p className="fine">Siffran efter ett ämne är din samlade nivå (0–5) i kunskapsprofilen.</p>
 
         <h3 style={{ marginBottom: 0 }}>Svårighet</h3>

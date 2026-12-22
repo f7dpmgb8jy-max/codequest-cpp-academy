@@ -2,7 +2,7 @@
 // och studierapporter. Ingen AI – bara tydliga regler utifrån försök, fel, tips och repetition.
 import { ALL_EXERCISES, MODULES, TOPIC_LABEL, getStaticExercise, moduleOfExercise } from '../content';
 import { GENERATORS, generatorsForTopic, makeGenerated } from '../content/generators';
-import { COURSE } from '../content/course';
+import { COURSE, partTopics } from '../content/course';
 import { findVisualization } from '../content/visualizations';
 import type { Exercise, Module, Topic } from '../content/types';
 import { PRACTICAL_KINDS } from '../content/types';
@@ -10,6 +10,7 @@ import { addDays, daysBetween, localDate, weekStart } from '../lib/dates';
 import { newSeed, rng } from '../lib/random';
 import type { AppState } from '../lib/store';
 import { isDue, LEVEL_NAMES, topicLevel } from './progress';
+import { COURSE_TOPICS, fits, knownTopics } from './needs';
 
 export function resolveExercise(id: string): Exercise | undefined {
   return getStaticExercise(id) ?? makeGenerated(id) ?? findVisualization(id);
@@ -46,7 +47,9 @@ export function weakTopics(s: AppState, n = 3): Topic[] {
   for (const m of MODULES) if (m.lessons.some((l) => s.lessonsDone[l.id])) touched.add(m.topic);
   Object.keys(s.topics).forEach((t) => touched.add(t as Topic));
   FOCUS_TOPICS.forEach((t) => touched.add(t));
-  const scored = [...touched].map((topic) => {
+  // Ett ämne som inte är genomgånget är inte svagt, det är nytt.
+  const known = knownTopics(s);
+  const scored = [...touched, known[0]].filter((t, i, l) => l.indexOf(t) === i && (known.includes(t) || !COURSE_TOPICS.includes(t))).map((topic) => {
     const t = s.topics[topic];
     let w = 5 - currentLevel(topic, s);
     if (FOCUS_TOPICS.includes(topic)) w += 1;
@@ -69,18 +72,24 @@ function recentlyDone(s: AppState, id: string, days = 2) {
 /**
  * Väljer övningar i ett ämne. Olösta statiska övningar nära rätt svårighet först,
  * sedan genererade (nya värden varje gång). Lösningsvisade räknas som olösta.
+ * Med `known` väljs bara uppgifter som inte kräver något utöver de ämnena.
  */
-export function pickExercises(s: AppState, topic: Topic, count: number, opts: { difficulty?: number; practical?: boolean; seed?: number } = {}): string[] {
+export function pickExercises(s: AppState, topic: Topic, count: number, opts: { difficulty?: number; practical?: boolean; seed?: number; known?: readonly Topic[] } = {}): string[] {
   const r = rng(opts.seed ?? newSeed());
   const target = opts.difficulty ?? s.topics[topic]?.difficulty ?? 2;
   let pool = ALL_EXERCISES.filter((e) => e.topic === topic || e.also?.includes(topic));
+  const ok = (e: Exercise | undefined) => !opts.known || fits(e, opts.known);
+  pool = pool.filter(ok);
   if (opts.practical !== undefined) pool = pool.filter((e) => PRACTICAL_KINDS.includes(e.kind) === opts.practical);
   const fresh = pool.filter((e) => !(s.exercises[e.id]?.solved && !s.exercises[e.id]?.solutionViewed) && !recentlyDone(s, e.id, 1));
   const ranked = r.shuffle(fresh).sort((a, b) => Math.abs(a.difficulty - target) - Math.abs(b.difficulty - target));
   const out = ranked.slice(0, count).map((e) => e.id);
   const gens = generatorsForTopic(topic).filter((g) => opts.practical === undefined || (g.make(1).kind === 'write') === opts.practical);
   let guard = 0;
-  while (out.length < count && gens.length && guard++ < 50) out.push(`${r.pick(gens).id}~${r.int(1, 2 ** 30)}`);
+  while (out.length < count && gens.length && guard++ < 50) {
+    const id = `${r.pick(gens).id}~${r.int(1, 2 ** 30)}`;
+    if (ok(makeGenerated(id))) out.push(id);
+  }
   // Fyll på med repetition av redan lösta om inget annat finns.
   if (out.length < count) out.push(...r.shuffle(pool.map((e) => e.id).filter((id) => !out.includes(id))).slice(0, count - out.length));
   return out;
@@ -97,8 +106,9 @@ export interface SessionItem {
 export function dailySession(s: AppState, seed = Number(localDate().replace(/-/g, ''))): SessionItem[] {
   const items: SessionItem[] = [];
   const used = new Set<string>();
+  const known = knownTopics(s);
   const add = (topic: Topic, label: string, reason: string, n: number, practical?: boolean) => {
-    for (const id of pickExercises(s, topic, n + 2, { practical, seed: seed + items.length * 31 })) {
+    for (const id of pickExercises(s, topic, n + 2, { practical, seed: seed + items.length * 31, known })) {
       if (used.has(id) || n <= 0) continue;
       used.add(id);
       items.push({ label, reason, kind: 'exercise', id });
@@ -111,7 +121,7 @@ export function dailySession(s: AppState, seed = Number(localDate().replace(/-/g
   add(weak[0], 'Svagt område', `${TOPIC_LABEL[weak[0]]} behöver mer träning`, 2);
   const next = nextLesson(s);
   if (next) items.push({ label: 'Nytt', reason: `Modul ${next.module.number}: ${next.module.title}`, kind: 'lesson', id: next.lesson.id });
-  const codeTopic = next ? next.module.topic : weak[1] ?? weak[0];
+  const codeTopic = next && known.includes(next.module.topic) ? next.module.topic : weak[1] ?? weak[0];
   add(codeTopic, 'Kod', `Skriv eller rätta kod i ${TOPIC_LABEL[codeTopic]}`, 1, true);
   add(weak[1] ?? weak[0], 'Snabbquiz', `Kort kontroll av ${TOPIC_LABEL[weak[1] ?? weak[0]]}`, 2, false);
   return items;
@@ -148,9 +158,11 @@ export function buildExam(type: ExamPlan['type'], refId: string, s: AppState, se
   if (type === 'part') return buildPartExam(refId, s, r);
   if (type === 'module') {
     const m = MODULES.find((x) => x.id === refId)!;
-    const k = sampleFrom(r, m.exercises.filter((e) => KNOWLEDGE_KINDS.includes(e.kind)), 6);
-    const p = sampleFrom(r, m.exercises.filter((e) => e.kind === 'write' || e.kind === 'fix'), 2);
-    const gens = (m.generators ?? []).map((g) => `${g}~${r.int(1, 2 ** 30)}`).slice(0, 2);
+    const known = COURSE_TOPICS.slice(0, COURSE_TOPICS.indexOf(m.topic) + 1);
+    const own = m.exercises.filter((e) => fits(e, known));
+    const k = sampleFrom(r, own.filter((e) => KNOWLEDGE_KINDS.includes(e.kind)), 6);
+    const p = sampleFrom(r, own.filter((e) => e.kind === 'write' || e.kind === 'fix'), 2);
+    const gens = (m.generators ?? []).map((g) => `${g}~${r.int(1, 2 ** 30)}`).filter((id) => fits(makeGenerated(id), known)).slice(0, 2);
     return { type, refId, title: `Modulprov: ${m.title}`, description: 'Kunskapsfrågor och kodning. Inga tips under provet. Godkänt: minst 70 % på båda delarna.', items: [...k, ...gens, ...p] };
   }
   if (type === 'diagnostic') {
@@ -188,7 +200,7 @@ export function buildExam(type: ExamPlan['type'], refId: string, s: AppState, se
     const topics = [...new Set(s.attempts.filter((a) => a.at.slice(0, 10) >= since).map((a) => a.topic))];
     const list = topics.length ? topics : weakTopics(s, 3);
     const items = list.slice(0, 5).flatMap((t) =>
-      pickExercises(s, t, 6, { seed: r.int(1, 1e9) })
+      pickExercises(s, t, 6, { seed: r.int(1, 1e9), known: knownTopics(s) })
         .filter((id) => !NOT_IN_EXAM.includes(resolveExercise(id)?.kind))
         .slice(0, 2),
     );
@@ -209,16 +221,20 @@ function buildPartExam(partId: string, s: AppState, r: ReturnType<typeof rng>): 
   const part = COURSE[i];
   const mods = part.modules.map((id) => MODULES.find((m) => m.id === id)!);
   const ownTopics = [...new Set(mods.map((m) => m.topic))];
-  const exs = mods.flatMap((m) => m.exercises.filter((e) => e.kind !== 'explain'));
+  const known = partTopics(i);
+  const exs = mods.flatMap((m) => m.exercises.filter((e) => e.kind !== 'explain' && fits(e, known)));
   const knowledge = sampleFrom(r, exs.filter((e) => KNOWLEDGE_KINDS.includes(e.kind)), 6);
   const gens = ownTopics.flatMap((t) => examGenerators(t));
-  while (knowledge.length < 6 && gens.length) knowledge.push(`${r.pick(gens).id}~${r.int(1, 2 ** 30)}`);
+  for (let tries = 0; knowledge.length < 6 && gens.length && tries < 60; tries++) {
+    const id = `${r.pick(gens).id}~${r.int(1, 2 ** 30)}`;
+    if (fits(makeGenerated(id), known)) knowledge.push(id);
+  }
   const practicalPool = r.shuffle(exs.filter((e) => e.kind === 'write' || e.kind === 'fix' || e.kind === 'review'));
   const practical = practicalPool.slice(0, 2 + Math.max(0, 6 - knowledge.length)).map((e) => e.id);
   const earlier = COURSE.slice(0, i).flatMap((p) => p.modules.map((id) => MODULES.find((m) => m.id === id)!.topic));
   const review: string[] = [];
   for (const t of r.shuffle([...new Set(earlier)]).slice(0, 2)) {
-    const id = pickExercises(s, t, 4, { practical: false, seed: r.int(1, 2 ** 30) }).find((c) => !NOT_IN_EXAM.includes(resolveExercise(c)?.kind));
+    const id = pickExercises(s, t, 4, { practical: false, seed: r.int(1, 2 ** 30), known }).find((c) => !NOT_IN_EXAM.includes(resolveExercise(c)?.kind));
     if (id) review.push(id);
   }
   return {

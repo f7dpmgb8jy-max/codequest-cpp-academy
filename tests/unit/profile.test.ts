@@ -51,8 +51,12 @@ describe('kunskapsprofil', () => {
     expect(only.praktisk).toBeGreaterThanOrEqual(1);
     expect(only.sjalvstandig).toBeGreaterThanOrEqual(1);
   });
-  test('rekommenderad väg börjar med if och else för en ny användare', () => {
-    expect(recommendedPath(defaultState())[0].topic).toBe('ifelse');
+  test('rekommenderad väg tar aldrig upp något som inte är genomgånget', () => {
+    const s = defaultState();
+    expect(recommendedPath(s).map((p) => p.topic)).toEqual(['struktur']);
+    for (const l of ['m01-l1', 'm02-l1', 'm03-l1', 'm04-l1', 'm05-l1', 'm06-l1']) s.lessonsDone[l] = 'x';
+    expect(recommendedPath(s)[0].topic).toBe('ifelse');
+    expect(recommendedPath(s).map((p) => p.topic)).not.toContain('while');
   });
   test('v2-sparfil utan nya fält behåller xp, försök och kurs', () => {
     const old = { ...defaultState(), xp: 420, attempts: [att('ifelse', 'mcq', 1)], course: { done: { 'd1-1': 'x' }, startedAt: 'x' } } as unknown as Partial<AppState>;
