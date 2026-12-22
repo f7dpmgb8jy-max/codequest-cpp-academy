@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { activeBackend, copyForOnlineGdb, runCode, type RunResult } from '../compiler';
 import { compareOutput } from '../compiler/grading';
+import { readsInput } from '../compiler/interactive';
 import { recordCompileErrors } from '../components/CodeWorkbench';
+import { Terminal } from '../components/Terminal';
 import { AlternativesPanel } from '../components/assist/AlternativesPanel';
 import { ErrorHelp } from '../components/assist/ErrorHelp';
 import { ExplainPanel } from '../components/assist/ExplainPanel';
@@ -40,8 +42,9 @@ export function StudioEditor({ file }: { file: WorkshopFile }) {
   const [p, setP] = useState(file);
   const [open, setOpen] = useState(mainName(file));
   const [panel, setPanel] = useState<Panel>('output');
+  const [session, setSession] = useState<{ n: number; project: WorkshopFile } | null>(null);
   const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<{ r: RunResult; of: string; n: number } | null>(null);
+  const [result, setResult] = useState<{ r: RunResult; of: string; n: number; stdin?: string } | null>(null);
   const [reports, setReports] = useState<{ list: TestReport[]; of: string } | null>(null);
   const [sel, setSel] = useState<Selection | null>(null);
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
@@ -118,7 +121,19 @@ export function StudioEditor({ file }: { file: WorkshopFile }) {
     } else editor.current?.goTo(line);
   };
 
+  /** Program som läser inmatning körs i ett fönster där man svarar på varje fråga. */
+  function start() {
+    if (!readsInput(live.current.code, live.current.files)) return void run();
+    save();
+    setPanel('output');
+    setMsg('');
+    setResult(null);
+    setSession((n) => ({ n: (n?.n ?? 0) + 1, project: live.current }));
+    requestAnimationFrame(() => panelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  }
+
   async function run(stdin = p.stdin) {
+    setSession(null);
     save();
     if (stdin !== p.stdin) change({ stdin });
     setPanel('output');
@@ -227,8 +242,11 @@ export function StudioEditor({ file }: { file: WorkshopFile }) {
       )}
       {!unreal && (
         <details className="stdin-box" open={p.stdin.length > 0}>
-          <summary>Inmatning (stdin)</summary>
-          <textarea value={p.stdin} onChange={(e) => change({ stdin: e.target.value })} rows={3} placeholder="Det som programmet läser med cin." autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+          <summary>Skriv alla svar i förväg (stdin)</summary>
+          <textarea value={p.stdin} onChange={(e) => change({ stdin: e.target.value })} rows={3} placeholder="Behövs bara om du vill köra om samma svar flera gånger. Annars frågar programmet dig." autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+          <button className="btn small" disabled={running || !p.stdin.trim()} onClick={() => void run()}>
+            Kör med de här svaren
+          </button>
         </details>
       )}
       <div className="toolbar">
@@ -241,7 +259,7 @@ export function StudioEditor({ file }: { file: WorkshopFile }) {
             Stoppa
           </button>
         ) : (
-          <button className="btn primary" onClick={() => void run()}>
+          <button className="btn primary" onClick={start}>
             Kör ▶
           </button>
         )}
@@ -273,13 +291,28 @@ export function StudioEditor({ file }: { file: WorkshopFile }) {
       <div className="studio-panel" ref={panelRef}>
         {panel === 'output' && !unreal && (
           <>
+            {session && (
+              <Terminal
+                key={session.n}
+                code={session.project.code}
+                files={runRequest(session.project).files}
+                onClose={() => setSession(null)}
+                onUnsupported={() => void run()}
+                onResult={(r, answers) => {
+                  recordCompileErrors(r);
+                  setResult((old) => ({ r, of: fingerprint(session.project), n: (old?.n ?? 0) + 1, stdin: answers.join('\n') }));
+                  if (r.phase !== 'run') setSession(null);
+                  else void snapshot('Kördes utan kompileringsfel');
+                }}
+              />
+            )}
             {running && <div className="output muted">Kompilerar och kör…</div>}
-            {!running && !result && <p className="muted small">Tryck Kör för att se programmets output här.</p>}
+            {!running && !session && !result && <p className="muted small">Tryck Kör för att se programmets output här.</p>}
             {!running && result && (
               <>
                 {!fresh && <p className="fine">Koden har ändrats sedan den här körningen.</p>}
-                <OutputView result={result.r} plain />
-                <ErrorHelp key={result.n} result={result.r} code={p.code} stdin={p.stdin} files={others} onApply={(c, f) => void applyCode(c, 'rättningsförslag', f ?? mainName(p))} onGoTo={(l, f) => goTo(l, f ?? mainName(p))} />
+                {!session && <OutputView result={result.r} plain />}
+                <ErrorHelp key={result.n} result={result.r} code={p.code} stdin={result.stdin ?? p.stdin} files={others} onApply={(c, f) => void applyCode(c, 'rättningsförslag', f ?? mainName(p))} onGoTo={(l, f) => goTo(l, f ?? mainName(p))} />
               </>
             )}
           </>

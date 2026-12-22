@@ -1,8 +1,6 @@
-import { MODULES } from '../../src/content';
 import { describe, test, expect } from 'vitest';
-import { MODULES } from '../../src/content';
 import { defaultState } from '../../src/lib/store';
-import { TOPIC_LABEL } from '../../src/content';
+import { MODULES, TOPIC_LABEL } from '../../src/content';
 import { GENERATORS, isGeneratedId } from '../../src/content/generators';
 import { PRACTICAL_KINDS, type Topic } from '../../src/content/types';
 import { resolveExercise, FOCUS_TOPICS } from '../../src/learning/session';

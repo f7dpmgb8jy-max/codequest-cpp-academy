@@ -582,3 +582,24 @@ a.chip span { color: var(--ink-3); }
 .code-editor .cm-search label { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.85rem; }
 .code-editor .cm-search input[type='checkbox'] { width: auto; margin: 0; }
 .code-editor .cm-editor .cm-panel.cm-search [name='close'] { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; font-size: 20px; color: var(--ink); }
+
+/* ---------- Programmets fönster (interaktiv körning) ---------- */
+.terminal { scroll-margin-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px); border: 1px solid var(--accent); border-radius: var(--radius); background: var(--code-bg); box-shadow: var(--shadow); margin: 10px 0; overflow: hidden; }
+.terminal header { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--surface-2); font-family: var(--head); font-size: 0.78rem; color: var(--ink-2); }
+.terminal header .link { margin-left: auto; min-height: 32px; }
+.terminal .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.terminal .dot.wait { background: var(--accent); }
+.terminal .dot.busy { background: var(--amber); }
+.terminal .dot.bad { background: var(--bad); }
+.terminal .screen { padding: 12px; min-height: 130px; max-height: 46vh; overflow: auto; font-family: var(--mono); font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; overscroll-behavior: contain; }
+.terminal .typed { color: var(--accent); font-weight: 700; }
+.terminal .cursor::after { content: '▋'; color: var(--accent); animation: blink 1s steps(1) infinite; }
+.terminal .note { margin: 0; padding: 6px 12px; border-top: 1px dashed var(--line); font-size: 0.85rem; color: var(--ink-2); }
+.terminal .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; padding: 10px 12px 0; }
+.terminal .choices button { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 10px; text-align: left; font: inherit; font-size: 0.92rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; }
+.terminal .choices button:hover, .terminal .choices button:active { border-color: var(--accent); background: var(--accent-soft); }
+.terminal .choices kbd { font-family: var(--head); font-weight: 700; color: var(--accent); }
+.terminal form { display: flex; gap: 8px; padding: 10px 12px 0; }
+.terminal form input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 16px; }
+.terminal footer { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px 12px; }
+@media (prefers-reduced-motion: reduce) { .terminal .cursor::after { animation: none; } }

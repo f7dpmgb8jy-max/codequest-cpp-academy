@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { CodeEditor, type CodeEditorHandle, type Selection } from '../editor/CodeEditor';
 import { KeyBar } from '../editor/KeyBar';
 import { activeBackend, copyForOnlineGdb, runCode, type RunResult } from '../compiler';
+import { readsInput } from '../compiler/interactive';
 import { OutputView } from './OutputView';
+import { Terminal } from './Terminal';
 import { update } from '../lib/store';
 import { explainDiagnostic } from '../compiler/explain';
 import { AlternativesPanel } from './assist/AlternativesPanel';
@@ -49,6 +51,9 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
   const [panel, setPanel] = useState<'' | 'forklara' | 'granska' | 'annat'>('');
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const [ranCode, setRanCode] = useState('');
+  /** Pågående interaktiv körning. Numret startar en ny. */
+  const [live, setLive] = useState(0);
+  const [liveCode, setLiveCode] = useState('');
   const goTo = (l: number) => editor.current?.goTo(l);
   const shown = externalResult ?? result;
   const errorLines = shown?.phase === 'compile' ? shown.diagnostics.filter((d) => d.severity === 'error').map((d) => d.line) : [];
@@ -57,6 +62,7 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
   const assist = autocomplete && (!help || help.max >= 5);
 
   async function run() {
+    setLive(0);
     setRunning(true);
     setResult(null);
     stop.current = new AbortController();
@@ -98,6 +104,18 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
         <button className={actions ? 'btn' : 'btn primary'} onClick={run} disabled={running}>
           {running ? 'Kör…' : 'Kör ▶'}
         </button>
+        {!running && readsInput(code) && (
+          <button
+            className="btn"
+            onClick={() => {
+              setResult(null);
+              setLiveCode(code);
+              setLive((n) => n + 1);
+            }}
+          >
+            Kör och svara
+          </button>
+        )}
         {running && (
           <button className="btn" onClick={() => stop.current?.abort()}>
             Stoppa
@@ -125,7 +143,21 @@ export function CodeWorkbench({ code, onChange, starter, stdin, onStdinChange, s
         Körs via {backend.name} ({backend.host}) – koden skickas dit för att kompileras och köras. {copied}
       </p>
       {running && <div className="output muted">Kompilerar och kör…</div>}
-      {shown && !running && <OutputView result={shown} plain={autocomplete} />}
+      {live > 0 && (
+        <Terminal
+          key={live}
+          code={liveCode}
+          onClose={() => setLive(0)}
+          onUnsupported={() => void run()}
+          onResult={(r) => {
+            if (countErrors) recordCompileErrors(r);
+            setResult(r);
+            setRanCode(liveCode + stdin);
+            if (r.phase !== 'run') setLive(0);
+          }}
+        />
+      )}
+      {shown && !running && !(live > 0 && shown === result) && <OutputView result={shown} plain={autocomplete} />}
       {/* I prov finns ingen felsökningshjälp utöver kompilatorns eget besked. */}
       {shown && !running && autocomplete && <ErrorHelp key={`${shown.durationMs}-${shown.backend}-${shown.compilerOutput.length}`} result={shown} code={code} stdin={stdin} onApply={onChange} onGoTo={goTo} maxLevel={help?.max} onLevel={help?.onUse} />}
       {assist && (
