@@ -2,6 +2,7 @@
 // Efter ett fel kommer en liknande uppgift, och ämnen med fel tas upp oftare.
 import { useMemo, useState } from 'react';
 import { TOPIC_LABEL } from '../content';
+import { Tiles } from '../components/Tiles';
 import { KIND_LABEL, type Topic } from '../content/types';
 import { RetryIntro, SessionBar } from '../components/SessionBar';
 import { playSound } from '../lib/sound';
@@ -75,37 +76,18 @@ function TrainingSetup({ initial }: { initial: Topic[] }) {
         </div>
       </div>
 
-      <div className="row">
-        <a className="btn" href={href('/snabb')}>
-          Snabbpass (8 korta uppgifter)
-        </a>
-        <a className="btn" href={href('/misstag')}>
-          Mina misstag{mistakes ? ` (${mistakes})` : ''}
-        </a>
-      </div>
-
-      <ul className="list card">
-        {[
-          ['/felsok', 'Felsökning', 'Laga trasiga program med riktiga felmeddelanden'],
-          ['/forklara', 'Förklara med egna ord', 'Skriv svaret själv och få det bedömt'],
-          ['/skapa', 'Bygg något', 'Beskriv ett program, välj nivå och kör det direkt'],
-        ].map(([to, title, text]) => (
-          <li key={to}>
-            <a className="list-link" href={href(to)}>
-              <span>
-                {title}
-                <span className="muted small"> · {text}</span>
-              </span>
-              <span className="muted">›</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-
-      <p className="small">
-        <a href={href('/visualisera')}>Visualiseringar</a> – stega igenom if, loopar, funktioner, scope, arrayer och vector rad för rad. ·{' '}
-        <a href={href('/granska')}>Granska kod</a> – AI-utvecklarläget. · <a href={href('/matte')}>Spelmatematik</a> · <a href={href('/profil')}>Kunskapsprofil</a>
-      </p>
+      <Tiles
+        items={[
+          { to: '/snabb', icon: 'snabb', title: 'Snabbpass', text: '8 korta uppgifter' },
+          { to: '/misstag', icon: 'misstag', title: 'Mina misstag', text: mistakes ? `${mistakes} att rätta till` : 'Inga just nu' },
+          { to: '/felsok', icon: 'felsok', title: 'Felsökning', text: 'Laga trasiga program' },
+          { to: '/forklara', icon: 'forklara', title: 'Förklara själv', text: 'Skriv svaret med egna ord' },
+          { to: '/skapa', icon: 'bygg', title: 'Bygg något', text: 'Beskriv, välj nivå och kör' },
+          { to: '/visualisera', icon: 'visualisera', title: 'Visualiseringar', text: 'Stega igenom rad för rad' },
+          { to: '/granska', icon: 'granska', title: 'Granska AI-kod', text: 'Hitta felen i färdig kod' },
+          { to: '/matte', icon: 'matte', title: 'Spelmatematik', text: 'Avstånd, riktning, vektorer' },
+        ]}
+      />
 
       <div className="card">
         <span className="lbl-head">Eget träningspass</span>

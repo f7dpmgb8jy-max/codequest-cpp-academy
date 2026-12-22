@@ -7,8 +7,9 @@ import { LEVEL_NAMES, titleFor } from '../learning/progress';
 import { currentLevel, weakTopics } from '../learning/session';
 import { openMistakes } from '../learning/run';
 import { missionsDone } from '../learning/missions';
-import { ContinueCard, PartRows } from '../components/CourseOverview';
+import { ContinueCard, CourseMap } from '../components/CourseOverview';
 import { COURSE, partIndex, partTopics } from '../content/course';
+import { Tiles } from '../components/Tiles';
 import { nextStep } from '../learning/course';
 
 export function useStudyStats() {
@@ -70,30 +71,27 @@ export function HomePage() {
 
       <ContinueCard />
 
-      <div className="row" style={{ marginBottom: 8 }}>
-        <a className="btn" href={href('/snabb')}>
-          Snabbpass (8 korta uppgifter)
-        </a>
-        {mistakes > 0 && (
-          <a className="btn" href={href('/misstag')}>
-            Mina misstag ({mistakes})
-          </a>
-        )}
-        <a className="btn" href={href('/repetition')}>
-          ↻ Snabb repetition (5 frågor)
-        </a>
-        <a className="btn ghost" href={href('/profil')}>
-          ◎ Kunskapsprofil
-        </a>
-        {s.lastLocation && (
-          <a className="btn ghost" href={href(s.lastLocation.path)}>
-            Där du var ({s.lastLocation.title})
-          </a>
-        )}
-      </div>
+      <Tiles
+        items={[
+          { to: '/skapa', icon: 'bygg', title: 'Bygg något', text: 'Beskriv det med egna ord' },
+          { to: '/snabb', icon: 'snabb', title: 'Snabbpass', text: '8 korta uppgifter' },
+          { to: '/repetition', icon: 'repetera', title: 'Repetera', text: '5 frågor' },
+          mistakes > 0 ? { to: '/misstag', icon: 'misstag', title: 'Mina misstag', text: `${mistakes} att rätta till` } : { to: '/profil', icon: 'profil', title: 'Kunskapsprofil', text: 'Vad du kan' },
+        ]}
+      />
+      {s.lastLocation && (
+        <p className="small">
+          Senast var du i <a href={href(s.lastLocation.path)}>{s.lastLocation.title}</a>.
+        </p>
+      )}
 
-      <h2>Delar</h2>
-      <PartRows compact />
+      <div className="spread">
+        <h2>Din väg</h2>
+        <a className="small" href={href('/kurs')}>
+          Hela kursen
+        </a>
+      </div>
+      <CourseMap />
 
       <div className="grid">
         <div className="stat">

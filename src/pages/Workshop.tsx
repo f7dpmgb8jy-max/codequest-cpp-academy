@@ -102,7 +102,12 @@ export function WorkshopPage({ id }: { id?: string }) {
         </label>
       </div>
       {error && <p className="banner bad">{error}</p>}
-      {s.workshop.length === 0 && <p className="muted">Inga program än.</p>}
+      {s.workshop.length === 0 && (
+        <div className="card">
+          <h2 style={{ marginTop: 0 }}>Inga program än</h2>
+          <p style={{ marginBottom: 0 }}>Starta ett tomt program, eller beskriv vad du vill ha så byggs det åt dig. När programmet ställer en fråga stannar det och väntar på ditt svar.</p>
+        </div>
+      )}
       {groups.map(([folder, list]) => (
         <section key={folder}>
           {(folder || groups.length > 1) && <h2>{folder || 'Utan mapp'}</h2>}

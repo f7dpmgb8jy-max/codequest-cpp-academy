@@ -49,7 +49,7 @@ interface Made {
 /** De första orden i beskrivningen, utan att klippa mitt i ett ord. */
 function titleOf(text: string): string {
   const t = text.trim().split('\n')[0].replace(/^(?:bygg|gör|skapa|en|ett)\s+/i, '');
-  const short = t.length > 36 ? t.slice(0, 36).replace(/\s+\S*$/, '') : t;
+  const short = t.length > 36 ? t.slice(0, 36).replace(/\s+\S*$/, '').replace(/[^\p{L}\p{N})!?]+$/u, '') : t;
   return short ? short[0].toUpperCase() + short.slice(1) : 'Från Claude';
 }
 

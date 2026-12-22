@@ -615,3 +615,41 @@ a.chip span { color: var(--ink-3); }
 .level-pick label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 details.more { margin-top: 20px; border-top: 1px dashed var(--line); padding-top: 8px; }
 @media (min-width: 700px) { .level-pick { grid-template-columns: repeat(3, 1fr); } }
+
+/* ---------- 3.1: ikoner, genvägar och kurskarta ---------- */
+.icon { flex: none; display: inline-block; vertical-align: -0.2em; }
+.with-icon { display: inline-flex; align-items: center; gap: 10px; }
+p.with-icon { gap: 6px; color: var(--ink-2); }
+.sidebar a { display: flex; align-items: center; gap: 10px; }
+.tabbar a.active { box-shadow: inset 0 2px 0 var(--accent); }
+.step-badge .icon { vertical-align: -0.15em; }
+
+.continue { border-color: var(--accent); background: var(--surface); }
+.continue h2 { font-size: 1.2rem; }
+.segments { display: flex; gap: 3px; margin: 14px 0; }
+.segments i { flex: 1; height: 8px; min-width: 2px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.segments i.done { background: var(--accent); border-color: var(--accent); }
+.segments i.now { background: var(--amber); border-color: var(--amber); }
+
+.tiles { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tiles a { display: grid; gap: 2px; align-content: start; height: 100%; min-height: 104px; padding: 12px; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 2px 2px 0 var(--line); transition: transform 80ms, box-shadow 80ms; }
+.tiles a:active { transform: translate(2px, 2px); box-shadow: none; }
+.tiles .icon { color: var(--accent); margin-bottom: 6px; }
+.tiles strong { font-family: var(--head); font-size: 0.92rem; overflow-wrap: anywhere; }
+.tiles span { font-size: 0.82rem; color: var(--ink-2); line-height: 1.35; }
+
+.course-map { list-style: none; margin: 4px 0 18px; padding: 0; display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+.course-map a { position: relative; display: grid; place-items: center; height: 44px; text-decoration: none; font-family: var(--head); font-size: 0.85rem; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.course-map i { position: absolute; inset: auto 0 0; background: var(--accent-soft); }
+.course-map span { position: relative; }
+.course-map .done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.course-map .done i { display: none; }
+.course-map .now { border: 2px solid var(--amber); color: var(--ink); font-weight: 700; }
+
+.part-no { display: grid; place-items: center; width: 36px; height: 36px; font-size: 0.85rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.part-row.current .part-no { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.part-row.done .part-no { color: var(--good); border-color: var(--good); }
+.card > .spread:first-child { margin-top: 0; }
+@media (hover: hover) { .tiles a:hover, .part-row:hover, .step-row:hover, .course-map a:hover { border-color: var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .tiles a, .btn { transition: none; } }

@@ -40,6 +40,10 @@ nyckel finns i koden.
 **Vad det betyder för dig:** skriv inga lösenord, personuppgifter eller annat känsligt i koden
 eller i inmatningen. Övningarnas kod är ofarlig att skicka.
 
+## Interaktiv körning
+
+Program som läser med `cin` skickas en gång per svar, med alla svar hittills. Tillsammans med koden skickas appens egen fil `cq_inmatning.cpp`. Hur det fungerar och vad som är låst: [decisions/006](decisions/006-interaktiv-korning-och-byggaren.md).
+
 ## Fel som skiljs åt i appen
 
 | Situation | Vad appen visar |

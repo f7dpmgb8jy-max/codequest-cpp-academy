@@ -8,7 +8,7 @@ import { COURSE_TOPICS } from '../learning/needs';
 export type BuildLevel = 'niva' | 'nytt' | 'bast';
 export const BUILD_LEVEL: Record<BuildLevel, { label: string; text: string }> = {
   niva: { label: 'På min nivå', text: 'Bara sådant du har gått igenom i kursen.' },
-  nytt: { label: 'Min nivå + något nytt', text: 'En enda ny sak, förklarad i koden.' },
+  nytt: { label: 'Min nivå + något nytt', text: 'Något litet nytt, förklarat i koden.' },
   bast: { label: 'Så bra som möjligt', text: 'Som en van utvecklare skulle skriva det.' },
 };
 

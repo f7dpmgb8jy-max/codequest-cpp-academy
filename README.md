@@ -16,11 +16,14 @@ En personlig, svenskspråkig app för att lära sig C++ inför spelutveckling i 
 - **Visualiseringar** (steg framåt/bakåt) för if/else, logik, char, while, for, break, continue, nästlade villkor och loopar, funktioner, scope, arrays och vector – förberäknade och kontrollerade mot g++.
 - **Granska kod:** AI-liknande kod att granska och rätta mot riktiga tester, och jämförelser av två lösningar.
 - **Spelmatematik:** 14 moduler (koordinater, vektorer, avstånd, normalisering, skalärprodukt, vinklar, lerp, deltaTime m.m.) med interaktiv vektorlek.
+- **Program som frågar och väntar:** program med `cin` körs i ett fönster där man svarar på en fråga i taget. Svarsalternativ som A, B och C blir knappar.
+- **Bygg något:** beskriv ett program och välj nivå. *Bygg med Claude* öppnar din egen Claude med uppdraget och tar emot koden. *Bygg direkt här* följer regler, utan AI. Se [docs/decisions/006](docs/decisions/006-interaktiv-korning-och-byggaren.md).
+- **Allt i ordning:** repetition, prov och träning visar bara det som är genomgånget.
 - **Studio:** projekt med flera riktiga filer, flikar, sök och ersätt, vikning, symbollista, tester, versionshistorik med jämförelse, plan, import och export (.cpp, .h, zip). Text till och kod från Claude Code, med jämförelse innan något införs.
 - **Hjälp med fel i fem steg:** från ledtråd till färdigt förslag. Koden ändras först när du har sett ändringen och godkänt den.
-- **Felsökning:** 22 trasiga program med riktiga felmeddelanden. **Skapa kod:** 12 programmallar i tre nivåer som testas med kompilatorn och kan bli övningar. **Förklara med egna ord:** regelbaserad bedömning.
+- **Felsökning:** 22 trasiga program med riktiga felmeddelanden. **Färdiga mallar:** 12 program i tre nivåer som testas med kompilatorn och kan bli övningar. **Förklara med egna ord:** regelbaserad bedömning.
 - **Unreal-kod** kan klistras in, förklaras och kontrolleras mot vanliga misstag. Den kan inte kompileras i appen.
-- **Ingen AI-modell.** Sju lokala modeller testades och valdes bort, se [docs/decisions/005-lokal-ai.md](docs/decisions/005-lokal-ai.md).
+- **Ingen inbyggd AI-modell.** Sju lokala modeller testades och valdes bort, se [docs/decisions/005-lokal-ai.md](docs/decisions/005-lokal-ai.md).
 - **Projekt, anteckningar och sökbar referens.** Allt sparas lokalt; export/import som JSON. Anteckningsboken kan importeras från en egen JSON-fil och stannar på enheten.
 
 ## Kom igång lokalt

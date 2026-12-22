@@ -17,6 +17,7 @@ describe('byggaren i appen', () => {
     const b = compose('ett textspel i rymden', 'nytt', PART2)!;
     expect(b.fresh).toEqual(['jamforelse', 'ifelse']);
     expect(b.code).toMatch(/\/\/ NYTT: koden i if/);
+    expect(Math.max(...b.code.split('\n').filter((l) => l.includes('//')).map((l) => l.length))).toBeLessThan(56);
   });
   test('min nivå växer med kursen', () => {
     const lens = [PART2, COURSE_TOPICS.slice(0, 7), COURSE_TOPICS].map((k) => compose('ett quiz om rymden', 'niva', k)!.code);

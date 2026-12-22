@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { href, useRoute } from './lib/router';
 import { useApplyTheme } from './lib/theme';
 import { getSaveError, update } from './lib/store';
+import { Icon, type IconName } from './components/Icon';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeToggle } from './components/ThemeToggle';
 
@@ -58,25 +59,25 @@ export function warmPages() {
   ]);
 }
 
-const NAV: { path: string; label: string; short?: string; ico: string; tab: boolean }[] = [
-  { path: '/', label: 'Hem', ico: '⌂', tab: true },
-  { path: '/kurs', label: 'Kursen', ico: '▶', tab: true },
-  { path: '/kod', label: 'Studio', ico: '{}', tab: true },
-  { path: '/traning', label: 'Träning', ico: '◆', tab: true },
-  { path: '/mer', label: 'Mer', ico: '…', tab: true },
-  { path: '/felsok', label: 'Felsökning', ico: '⚠', tab: false },
-  { path: '/skapa', label: 'Bygg något', ico: '+', tab: false },
-  { path: '/forklara', label: 'Förklara med egna ord', ico: '”', tab: false },
-  { path: '/misstag', label: 'Mina misstag', ico: '↺', tab: false },
-  { path: '/matte', label: 'Spelmatematik', ico: '∑', tab: false },
-  { path: '/granska', label: 'Granska kod (AI-utvecklarläge)', ico: '⌕', tab: false },
-  { path: '/visualisera', label: 'Visualiseringar', ico: '▷', tab: false },
-  { path: '/profil', label: 'Kunskapsprofil', ico: '◎', tab: false },
-  { path: '/projekt', label: 'Projekt', ico: '⚑', tab: false },
-  { path: '/anteckningar', label: 'Mina anteckningar', ico: '✎', tab: false },
-  { path: '/referens', label: 'Referens', ico: '?', tab: false },
-  { path: '/hjalpen', label: 'Hjälpen och AI', ico: 'i', tab: false },
-  { path: '/installningar', label: 'Inställningar', ico: '⚙', tab: false },
+const NAV: { path: string; label: string; short?: string; ico: IconName; tab: boolean }[] = [
+  { path: '/', label: 'Hem', ico: 'hem', tab: true },
+  { path: '/kurs', label: 'Kursen', ico: 'kurs', tab: true },
+  { path: '/kod', label: 'Studio', ico: 'studio', tab: true },
+  { path: '/traning', label: 'Träning', ico: 'traning', tab: true },
+  { path: '/mer', label: 'Mer', ico: 'mer', tab: true },
+  { path: '/skapa', label: 'Bygg något', ico: 'bygg', tab: false },
+  { path: '/felsok', label: 'Felsökning', ico: 'felsok', tab: false },
+  { path: '/forklara', label: 'Förklara med egna ord', ico: 'forklara', tab: false },
+  { path: '/misstag', label: 'Mina misstag', ico: 'misstag', tab: false },
+  { path: '/matte', label: 'Spelmatematik', ico: 'matte', tab: false },
+  { path: '/granska', label: 'Granska AI-kod', ico: 'granska', tab: false },
+  { path: '/visualisera', label: 'Visualiseringar', ico: 'visualisera', tab: false },
+  { path: '/profil', label: 'Kunskapsprofil', ico: 'profil', tab: false },
+  { path: '/projekt', label: 'Projekt', ico: 'projekt', tab: false },
+  { path: '/anteckningar', label: 'Mina anteckningar', ico: 'anteckningar', tab: false },
+  { path: '/referens', label: 'Referens', ico: 'referens', tab: false },
+  { path: '/hjalpen', label: 'Hjälpen och AI', ico: 'hjalp', tab: false },
+  { path: '/installningar', label: 'Inställningar', ico: 'installningar', tab: false },
 ];
 
 function section(path: string): string {
@@ -96,8 +97,8 @@ function MorePage() {
         {NAV.filter((n) => !n.tab).map((n) => (
           <li key={n.path}>
             <a className="list-link" href={href(n.path)}>
-              <span>
-                {n.ico} {n.label}
+              <span className="with-icon">
+                <Icon name={n.ico} /> {n.label}
               </span>
               <span className="muted">›</span>
             </a>
@@ -216,7 +217,7 @@ export function App() {
         <div className="brand">CodeQuest C++</div>
         {NAV.filter((n) => n.path !== '/mer').map((n) => (
           <a key={n.path} href={href(n.path)} className={sec === n.path ? 'active' : ''}>
-            {n.ico} {n.label}
+            <Icon name={n.ico} size={18} /> {n.label}
           </a>
         ))}
         <ThemeToggle withLabel />
@@ -230,7 +231,7 @@ export function App() {
       <nav className="tabbar" aria-label="Flikar">
         {NAV.filter((n) => n.tab).map((n) => (
           <a key={n.path} href={href(n.path)} className={(n.path === '/mer' ? moreActive : sec === n.path) ? 'active' : ''}>
-            <span className="ico">{n.ico}</span>
+            <Icon name={n.ico} size={22} />
             {n.short ?? n.label}
           </a>
         ))}

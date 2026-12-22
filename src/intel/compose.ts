@@ -90,7 +90,7 @@ const LETTERS = ['A', 'B', 'C'];
 const safe = (s: string) => s.replace(/[^\p{L}\p{N} +-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24).trim();
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pad = (s: string, n: number) => s.split('\n').map((l) => (l ? ' '.repeat(n) + l : l)).join('\n');
-const say = (s: string) => `cout << "${s}" << endl;`;
+const say = (s: string) => (s ? `cout << "${s}" << endl;` : 'cout << endl;');
 
 const step = (n: number) => (n < 0 ? `-= ${-n}` : `+= ${n}`);
 const wrap = (libs: string[], main: string, before = '') => `${libs.map((l) => `#include <${l}>`).join('\n')}\nusing namespace std;\n\n${before ? before + '\n\n' : ''}int main() {\n${pad(main, 4)}\n    return 0;\n}\n`;
@@ -331,13 +331,23 @@ const EXPLAIN: Partial<Record<Topic, string>> = {
   klasser: 'en klass samlar data och funktioner som hör ihop.',
 };
 
+/** Bryter en kommentar så att den syns utan att man rullar i sidled på en telefon. */
+function comment(text: string, indent: string): string[] {
+  const out = [`${indent}//`];
+  for (const w of text.split(' ')) {
+    if (out.at(-1)!.length + w.length > 40) out.push(`${indent}//`);
+    out[out.length - 1] += ' ' + w;
+  }
+  return out;
+}
+
 /** Skriver en förklarande kommentar ovanför den första raden där något nytt används. */
 export function markNew(code: string, fresh: readonly Topic[]): string {
   const lines = code.split('\n');
   const notes = new Map<number, string[]>();
   for (const t of fresh) {
     const at = EXPLAIN[t] ? lines.findIndex((l) => codeNeeds(l).includes(t)) : -1;
-    if (at >= 0) notes.set(at, [...(notes.get(at) ?? []), `${lines[at].match(/^ */)![0]}// NYTT: ${EXPLAIN[t]}`]);
+    if (at >= 0) notes.set(at, [...(notes.get(at) ?? []), ...comment(`NYTT: ${EXPLAIN[t]}`, lines[at].match(/^ */)![0])]);
   }
   return lines.flatMap((l, i) => [...(notes.get(i) ?? []), l]).join('\n');
 }

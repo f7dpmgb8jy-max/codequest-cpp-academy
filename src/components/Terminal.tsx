@@ -59,7 +59,9 @@ export function Terminal({ code, files = [], onResult, onUnsupported, onStart, o
     setParts(s.parts);
     if (s.waiting) {
       setStatus('väntar');
-      requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
+      // Finns det svarsknappar ska tangentbordet inte lägga sig över dem.
+      const last = s.parts.at(-1);
+      if (last?.kind !== 'ut' || !choices(last.text).length) requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
       return;
     }
     setStatus('klar');

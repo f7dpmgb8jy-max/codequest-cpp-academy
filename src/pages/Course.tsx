@@ -20,6 +20,7 @@ import { knownTopics, topicsBefore } from '../learning/needs';
 import { findUnrealTask } from '../content/unreal';
 import { CodeBlock } from '../components/CodeBlock';
 import { Markdown } from '../components/Markdown';
+import { Icon } from '../components/Icon';
 import { ContinueCard, PartRows, STEP_ICON } from '../components/CourseOverview';
 import { ExerciseView } from '../components/exercises/ExerciseView';
 import { MissionView } from './Missions';
@@ -89,7 +90,7 @@ export function PartPage({ id }: { id: string }) {
           return (
             <li key={st.id}>
               <a className={`step-row k-${st.kind}${done ? ' done' : ''}${firstOpen?.id === st.id ? ' next' : ''}`} href={href(`/steg/${st.id}`)}>
-                <span className="step-ico">{done ? '✓' : STEP_ICON[st.kind]}</span>
+                <span className="step-ico"><Icon name={done ? 'prov' : STEP_ICON[st.kind]} size={16} /></span>
                 <span className="step-main">
                   <span className="step-kind">
                     {pos.optional ? '' : `${pos.n}. `}{STEP_LABEL[st.kind]}
@@ -129,7 +130,7 @@ export function StepPage({ id }: { id: string }) {
         <span style={{ width: `${(pos.n / pos.of) * 100}%` }} />
       </div>
       <span className={`step-badge k-${step.kind}`}>
-        {STEP_ICON[step.kind]} {STEP_LABEL[step.kind]}
+        <Icon name={STEP_ICON[step.kind]} size={14} /> {STEP_LABEL[step.kind]}
         {step.topic ? ` · ${TOPIC_LABEL[step.topic]}` : ''}
       </span>
       <StepBody key={step.id} part={part} step={step} onNext={next} />
