@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { href, useRoute } from './lib/router';
 import { useApplyTheme } from './lib/theme';
-import { getSaveError, update } from './lib/store';
+import { useUpdateReady } from './lib/appUpdate';
+import { flushSave, getSaveError, update } from './lib/store';
 import { Icon, type IconName } from './components/Icon';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -210,6 +211,7 @@ export function App() {
       page = <p>Sidan finns inte.</p>;
   }
   const saveErr = getSaveError();
+  const newVersion = useUpdateReady();
 
   return (
     <div className="app">
@@ -224,6 +226,20 @@ export function App() {
       </nav>
       <main className="main">
         {saveErr && <div className="banner bad">Kunde inte spara. {saveErr} Exportera dina framsteg under Inställningar.</div>}
+        {newVersion && (
+          <div className="banner info spread" role="status">
+            <span>En ny version av appen är klar.</span>
+            <button
+              className="btn small"
+              onClick={() => {
+                flushSave();
+                location.reload();
+              }}
+            >
+              Visa den
+            </button>
+          </div>
+        )}
         <ErrorBoundary resetKey={path}>
           <Suspense fallback={<p className="muted cursor-blink">Laddar</p>}>{page}</Suspense>
         </ErrorBoundary>

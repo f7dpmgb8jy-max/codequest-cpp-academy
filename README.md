@@ -11,7 +11,8 @@ En personlig, svenskspråkig app för att lära sig C++ inför spelutveckling i 
 - **Kunskapsprofil:** nivå 0–5 per ämne i fem förmågor (teori, läsa kod, hitta fel, praktisk programmering, lösa utan hjälp). Bygger på svar och lösningar, inte XP. Diagnostiskt startprov, rekommenderad väg, veckorapport och testet *Redo för Medieval Kingdom?*.
 - **Träning:** välj ämnen, svårighet, antal (eller obegränsat) och uppgiftstyp. Fler uppgifter i det du gör fel på. Dagens blandade pass på 15/30/45/60 minuter.
 - **Missar kommer tillbaka:** det du svarar fel på görs om i slutet av passet och samlas under *Mina misstag* tills du löst det. *Snabbpass* är åtta korta uppgifter i det du behöver mest.
-- **Ljudeffekter:** egna korta ljud som räknas fram i webbläsaren (inga filer), med inställning för på, låg volym och av.
+- **Ljudeffekter:** egna korta ljud som räknas fram i webbläsaren (inga filer), med inställning för på, låg volym och av. Varje knapp har ett litet eget ljud som kan stängas av för sig.
+- **Säkerhetskopia och nya versioner:** appen påminner ibland om att spara framstegen i en fil, och säger till när en ny version är klar.
 - **Återkoppling:** felkategori (kompilering, logik, läsfel, format, tidsgräns, tjänst), begrepp att repetera, liknande uppgift med nya värden och steg-för-steg-visualisering. Regelbaserat, ingen AI.
 - **Visualiseringar** (steg framåt/bakåt) för if/else, logik, char, while, for, break, continue, nästlade villkor och loopar, funktioner, scope, arrays och vector – förberäknade och kontrollerade mot g++.
 - **Granska kod:** AI-liknande kod att granska och rätta mot riktiga tester, och jämförelser av två lösningar.

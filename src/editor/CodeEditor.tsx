@@ -15,7 +15,8 @@ import {
 } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, insertTab, historyField } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
-import { indentOnInput, bracketMatching, syntaxHighlighting, defaultHighlightStyle, indentUnit, foldGutter, foldKeymap, foldAll, unfoldAll } from '@codemirror/language';
+import { indentOnInput, bracketMatching, syntaxHighlighting, indentUnit, foldGutter, foldKeymap, foldAll, unfoldAll } from '@codemirror/language';
+import { classHighlighter } from '@lezer/highlight';
 import { search, searchKeymap, openSearchPanel, highlightSelectionMatches } from '@codemirror/search';
 import { linter, lintGutter, lintKeymap } from '@codemirror/lint';
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';
@@ -143,7 +144,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEdito
   const theme = useResolvedTheme();
   const fontSize = useAppState().settings.fontSize;
 
-  const themeExt = (t: string) => (t === 'dark' ? [oneDark] : [lightTheme, syntaxHighlighting(defaultHighlightStyle)]);
+  const themeExt = (t: string) => (t === 'dark' ? [oneDark] : [lightTheme, syntaxHighlighting(classHighlighter)]);
   const sizeExt = (px: number) =>
     EditorView.theme({
       '&': { fontSize: `${px}px`, ...(maxHeight ? { maxHeight } : {}) },

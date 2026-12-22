@@ -154,6 +154,8 @@ export interface Settings {
   showStreak: boolean;
   /** Ljudeffekter i övningar och prov. */
   sound: 'av' | 'lag' | 'normal';
+  /** Kort ljud för varje knapp. */
+  tapSound: boolean;
   selfAssessment: Partial<Record<Topic, number>>;
   /** Hur förklaringar formuleras. */
   explainStyle: 'enkel' | 'niva' | 'teknisk' | 'unreal';
@@ -186,6 +188,8 @@ export interface AppState {
   debug: Record<string, DebugStat>;
   /** Kursen: klara steg som inte syns i andra fält (repetition, delprov, stort prov). */
   course: { done: Record<string, string>; startedAt: string; checks: Record<string, number[]> };
+  /** När en säkerhetskopia senast sparades, och när påminnelsen senast sköts upp. */
+  backup?: { savedAt?: string; laterAt?: string };
 }
 
 /** Självskattning från projektbeskrivningen (0–5). Används som startpunkt, inte som bevis. */
@@ -215,6 +219,7 @@ export function defaultState(): AppState {
       daysPerWeek: 4,
       showStreak: false,
       sound: 'normal',
+      tapSound: true,
       selfAssessment: {},
       explainStyle: 'niva',
     },

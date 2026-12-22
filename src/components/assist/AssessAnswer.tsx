@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { playSound } from '../../lib/sound';
 import { assessByRules, VERDICT_LABEL, type Assessment, type Rubric } from '../../intel/rubric';
 
 const TONE = { ratt: 'good', delvis: 'partial', fel: 'bad', osaker: 'partial' } as const;
@@ -53,6 +54,7 @@ export function AnswerBox({ rubric, label, model, minRows = 3, onAssessed }: { r
         onClick={() => {
           const r = assessByRules(rubric, text);
           setA((o) => ({ a: r, n: (o?.n ?? 0) + 1 }));
+          playSound(r.verdict === 'ratt' ? 'ratt' : r.verdict === 'fel' ? 'fel' : 'delvis');
           onAssessed?.(r, text);
         }}
       >

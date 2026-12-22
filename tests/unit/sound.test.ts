@@ -99,3 +99,70 @@ describe('uppspelning', () => {
     expect(contexts[0].oscillators).toHaveLength(tones('ratt').length + tones('fel').length);
   });
 });
+
+describe('knappljud', () => {
+  // Tar emot händelser som ett fönster gör, utan webbläsare.
+  type Handler = (e: unknown) => void;
+  const setup = async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    vi.useFakeTimers();
+    const sound = await import('../../src/lib/sound');
+    const store = await import('../../src/lib/store');
+    const on: Record<string, Handler> = {};
+    sound.startTapSounds({ addEventListener: (n: string, h: Handler) => void (on[n] = h) } as never);
+    /** Ett element som svarar på de väljare det passar in på. */
+    const el = (...match: string[]) => {
+      const e = { matches: (q: string) => q.split(', ').some((x) => match.includes(x)), closest: (q: string) => (e.matches(q) ? e : null) };
+      return e;
+    };
+    const click = async (target: unknown, during?: () => void) => {
+      on.click({ target });
+      during?.();
+      vi.runAllTimers();
+      await Promise.resolve();
+      await Promise.resolve();
+      return contexts[0]?.oscillators.length ?? 0;
+    };
+    return { sound, store, el, click };
+  };
+  beforeEach(() => {
+    contexts = [];
+    vi.resetModules();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  test('en knapp låter, text bredvid gör det inte', async () => {
+    const { el, click } = await setup();
+    expect(await click(el())).toBe(0);
+    expect(await click(el('button'))).toBe(1);
+  });
+  test('rätt-ljudet spelas ensamt när samma tryck ger ett svar', async () => {
+    const { sound, el, click } = await setup();
+    expect(await click(el('button'), () => sound.playSound('ratt'))).toBe(tones('ratt').length);
+  });
+  test('går att stänga av utan att rätt och fel tystnar', async () => {
+    const { sound, store, el, click } = await setup();
+    store.update((s) => void (s.settings.tapSound = false));
+    expect(await click(el('button'))).toBe(0);
+    expect(await click(el('button'), () => sound.playSound('fel'))).toBe(tones('fel').length);
+  });
+  test('ljud av: helt tyst', async () => {
+    const { store, el, click } = await setup();
+    store.update((s) => void (s.settings.sound = 'av'));
+    expect(await click(el('button'))).toBe(0);
+  });
+  test('knappljuden är kortare och svagare än rätt och fel', () => {
+    for (const n of ['tryck', 'flik', 'val'] as const) {
+      expect(Math.max(...tones(n).map((t) => t.at + t.dur))).toBeLessThanOrEqual(0.08);
+      expect(Math.max(...tones(n).map((t) => t.gain))).toBeLessThan(tones('ratt')[0].gain / 1.5);
+    }
+  });
+  test('tjänsten svarar inte: inget fel-ljud', async () => {
+    const { sound } = await setup();
+    sound.playGrade('service');
+    expect(contexts).toHaveLength(0);
+  });
+});

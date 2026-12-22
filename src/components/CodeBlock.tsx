@@ -24,13 +24,13 @@ export function HighlightedCode({ code, lineNumbers = false, marked = [], lineCl
   const lines = useMemo(() => code.split('\n').map((l) => highlightCpp(l)), [code]);
   if (!lineNumbers) {
     return (
-      <pre className="code">
+      <pre className="code" tabIndex={0}>
         <code>{highlightCpp(code)}</code>
       </pre>
     );
   }
   return (
-    <pre className="code numbered">
+    <pre className="code numbered" tabIndex={0}>
       <code>
         {lines.map((l, i) => (
           <span

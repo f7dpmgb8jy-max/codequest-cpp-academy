@@ -2,20 +2,12 @@ import { useRef, useState } from 'react';
 import { href } from '../lib/router';
 import { TOPIC_LABEL } from '../content';
 import type { Topic } from '../content/types';
-import { exportJson, importJson, replaceState, update, useAppState, defaultState, type Settings } from '../lib/store';
+import { importJson, replaceState, update, useAppState, defaultState, type Settings } from '../lib/store';
+import { download, saveBackup } from '../lib/backup';
 import { playSound } from '../lib/sound';
 import { BACKENDS } from '../compiler/backends';
 import { studyReport } from '../learning/session';
 import { localDate } from '../lib/dates';
-
-function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export function SettingsPage() {
   const s = useAppState();
@@ -89,7 +81,11 @@ export function SettingsPage() {
             </button>
           ))}
         </div>
-        <p className="fine">Korta ljud när du svarar, parar ihop och blir klar med ett pass eller prov. Hör du inget på iPhone: kontrollera att ljudlöst läge är av.</p>
+        <label className="row small" style={{ marginTop: 10 }}>
+          <input type="checkbox" style={{ width: 'auto' }} checked={s.settings.tapSound} disabled={s.settings.sound === 'av'} onChange={(e) => set('tapSound', e.target.checked)} />
+          Litet ljud för varje knapp
+        </label>
+        <p className="fine">Rätt, fel och klart har egna ljud. Hör du inget på iPhone: kontrollera att ljudlöst läge är av.</p>
       </div>
 
       <div className="card">
@@ -133,10 +129,10 @@ export function SettingsPage() {
 
       <div className="card">
         <h2>Säkerhetskopia och rapport</h2>
-        <p className="small">Allt sparas bara i den här webbläsaren. Exportera regelbundet, och använd import för att flytta till en annan enhet.</p>
+        <p className="small">Allt sparas bara i den här webbläsaren. Spara en kopia då och då. Med Importera flyttar du framstegen till en annan enhet.{s.backup?.savedAt && ` Senaste kopian: ${s.backup.savedAt.slice(0, 10)}.`}</p>
         <div className="row">
-          <button className="btn" onClick={() => download(`codequest-${localDate()}.json`, exportJson(), 'application/json')}>
-            Exportera framsteg (JSON)
+          <button className="btn" onClick={() => void saveBackup().then((ok) => ok && setMsg('Kopian är sparad.'))}>
+            Spara en kopia
           </button>
           <button className="btn" onClick={() => file.current?.click()}>
             Importera…

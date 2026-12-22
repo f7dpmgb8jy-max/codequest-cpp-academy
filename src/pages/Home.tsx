@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { TOPIC_LABEL } from '../content';
-import { useAppState } from '../lib/store';
+import { needsBackup, saveBackup } from '../lib/backup';
+import { update, useAppState } from '../lib/store';
 import { href } from '../lib/router';
 import { addDays, formatMinutes, localDate, weekStart } from '../lib/dates';
 import { LEVEL_NAMES, titleFor } from '../learning/progress';
@@ -70,6 +71,23 @@ export function HomePage() {
       )}
 
       <ContinueCard />
+
+      {needsBackup(s) && (
+        <div className="card">
+          <strong>Spara en kopia av dina framsteg</strong>
+          <p className="small" style={{ margin: '4px 0 10px' }}>
+            De finns bara på den här enheten. Kopian blir en fil som du kan läsa in igen under Inställningar.
+          </p>
+          <div className="row">
+            <button className="btn small primary" onClick={() => void saveBackup()}>
+              Spara kopia
+            </button>
+            <button className="btn small" onClick={() => update((d) => void (d.backup = { ...d.backup, laterAt: new Date().toISOString() }))}>
+              Senare
+            </button>
+          </div>
+        </div>
+      )}
 
       <Tiles
         items={[

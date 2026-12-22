@@ -3,8 +3,8 @@
 import { getState } from './store';
 
 export type SoundSetting = 'av' | 'lag' | 'normal';
-export type SoundName = 'tryck' | 'par' | 'miss' | 'ratt' | 'delvis' | 'fel' | 'klart' | 'prov';
-export const SOUND_NAMES: SoundName[] = ['tryck', 'par', 'miss', 'ratt', 'delvis', 'fel', 'klart', 'prov'];
+export type SoundName = 'tryck' | 'flik' | 'val' | 'par' | 'miss' | 'ratt' | 'delvis' | 'fel' | 'klart' | 'prov';
+export const SOUND_NAMES: SoundName[] = ['tryck', 'flik', 'val', 'par', 'miss', 'ratt', 'delvis', 'fel', 'klart', 'prov'];
 
 export interface Tone {
   /** Frekvens i Hz. */
@@ -25,6 +25,10 @@ export function tones(name: SoundName, combo = 0): Tone[] {
   switch (name) {
     case 'tryck':
       return [{ f: note(3), at: 0, dur: 0.05, type: 'triangle', gain: 0.08 }];
+    case 'flik':
+      return [{ f: note(-2), at: 0, dur: 0.045, type: 'triangle', gain: 0.09 }];
+    case 'val':
+      return [{ f: note(8), at: 0, dur: 0.04, type: 'triangle', gain: 0.07 }];
     case 'par':
       return [
         { f: note(5), at: 0, dur: 0.07, type: 'triangle', gain: 0.16 },
@@ -99,8 +103,12 @@ function schedule(c: AudioContext, list: Tone[], volume: number) {
   }
 }
 
+/** Räknar alla ljud, så att ett tryck som redan gav rätt eller fel inte får ett knappljud också. */
+let played = 0;
+
 /** Spelar ett ljud om ljud är på. Kastar aldrig: ett ljud får inte kunna stoppa en övning. */
 export function playSound(name: SoundName, combo = 0): void {
+  played++;
   const volume = volumeOf(getState().settings.sound);
   if (!volume) return;
   const c = context();
@@ -122,4 +130,34 @@ export function startSoundUnlock(): void {
     if (c && c.state !== 'running') void c.resume().catch(() => undefined);
   };
   for (const ev of ['touchend', 'click', 'keydown']) window.addEventListener(ev, wake, { capture: true, passive: true });
+}
+
+/** Ljudet efter en rättning. Svarade inte tjänsten är ingenting rättat, och då är det tyst. */
+export function playGrade(status: string): void {
+  if (status !== 'service') playSound(status === 'passed' ? 'ratt' : status === 'partial' ? 'delvis' : 'fel');
+}
+
+const CONTROL = 'button, a[href], summary, input[type=checkbox], input[type=radio], input[type=file]';
+
+/**
+ * Ett kort ljud för varje knapp i appen. Lyssnar på ett enda ställe, så att nya knappar får ljud av sig
+ * själva. Ljudet spelas efter att knappen har gjort sitt: gav den rätt eller fel hörs bara det.
+ */
+export function startTapSounds(target: Pick<Window, 'addEventListener'> = window): void {
+  const tap = (name: SoundName) => {
+    const before = played;
+    setTimeout(() => {
+      if (played === before && getState().settings.tapSound) playSound(name);
+    }, 0);
+  };
+  target.addEventListener(
+    'click',
+    (e) => {
+      const el = (e.target as Element | null)?.closest?.(CONTROL);
+      if (!el) return;
+      tap(el.matches('a[href]') ? 'flik' : el.matches('summary, input, [aria-pressed], [aria-expanded], [role=tab]') ? 'val' : 'tryck');
+    },
+    { capture: true, passive: true },
+  );
+  target.addEventListener('change', (e) => (e.target as Element | null)?.matches?.('select') && tap('val'), { capture: true, passive: true });
 }

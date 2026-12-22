@@ -6,6 +6,7 @@ import { update, useAppState, type ProjectState } from '../lib/store';
 import { href } from '../lib/router';
 import { addXp, LEVEL_NAMES } from '../learning/progress';
 import { currentLevel } from '../learning/session';
+import { playGrade } from '../lib/sound';
 import { gradeCode, GRADE_TEXT, type GradeResult } from '../compiler/grading';
 import { Markdown, Inline } from '../components/Markdown';
 import { CodeWorkbench } from '../components/CodeWorkbench';
@@ -125,6 +126,7 @@ function Milestone({ p, ms, index, code, done }: { p: Project; ms: ProjectMilest
     const r = await gradeCode(code, ms.tests, ms.requires);
     setG(r);
     setBusy(false);
+    playGrade(r.status);
     if (r.status === 'passed') {
       update((d) => {
         const ps = d.projects[p.id] ?? (d.projects[p.id] = { code, milestonesDone: {}, plan: {} });

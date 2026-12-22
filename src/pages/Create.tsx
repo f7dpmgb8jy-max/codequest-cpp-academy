@@ -14,6 +14,7 @@ import { usedConcepts } from '../intel/concepts';
 import { clampParams, GEN_MODE, matchTemplates, STATUS_LABEL, TEMPLATES, type CodeStatus, type GenMode, type Match } from '../intel/generator';
 import { candidates, MADE_LABEL, verifyExercise, type Made, type MadeKind } from '../intel/makeExercises';
 import { masteryLevel, skillProfile } from '../learning/profile';
+import { playGrade, playSound } from '../lib/sound';
 import { newSeed, rng } from '../lib/random';
 import { navigate } from '../lib/router';
 import { useAppState, type ProjectTest } from '../lib/store';
@@ -346,7 +347,11 @@ function MadeExercise({ m, tests }: { m: Made; tests: ProjectTest[] }) {
           <span>Programmets output</span>
           <textarea rows={5} value={answer} onChange={(e) => setAnswer(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
         </label>
-        <button className="btn primary" disabled={!answer.trim()} onClick={() => setGuess(compareOutput({ ...tests[0], mode: 'exact' }, answer).passed)}>
+        <button className="btn primary" disabled={!answer.trim()} onClick={() => {
+          const right = compareOutput({ ...tests[0], mode: 'exact' }, answer).passed;
+          playSound(right ? 'ratt' : 'fel');
+          setGuess(right);
+        }}>
           Kontrollera
         </button>
         {guess !== null && (
@@ -377,7 +382,9 @@ function MadeExercise({ m, tests }: { m: Made; tests: ProjectTest[] }) {
             disabled={busy}
             onClick={async () => {
               setBusy(true);
-              setG(await gradeCode(code, tests.map((t) => ({ ...t, mode: 'exact' as const }))));
+              const r = await gradeCode(code, tests.map((t) => ({ ...t, mode: 'exact' as const })));
+              setG(r);
+              playGrade(r.status);
               setBusy(false);
             }}
           >

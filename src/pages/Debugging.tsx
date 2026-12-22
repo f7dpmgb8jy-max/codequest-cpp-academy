@@ -1,6 +1,7 @@
 // Felsökning: riktiga trasiga program. Du kör, förklarar vad du tror är fel och rättar sedan koden.
 import { useState } from 'react';
 import { runCode, type RunResult } from '../compiler';
+import { playGrade, playSound } from '../lib/sound';
 import { GRADE_TEXT, gradeCode, type GradeResult } from '../compiler/grading';
 import { HighlightedCode } from '../components/CodeBlock';
 import { CodeWorkbench } from '../components/CodeWorkbench';
@@ -128,7 +129,10 @@ function CaseView({ c }: { c: DebugCase }) {
           <AnswerBox rubric={c.rubric} label="Förklara med egna ord, och var i koden." onAssessed={(a) => change(c.id, (d) => void (d.explained = d.explained || a.verdict === 'ratt'))} />
           <h3>Vilken är orsaken?</h3>
           {c.causes.map((x, i) => (
-            <button key={x} className={`option${pick === i ? (i === c.correct ? ' correct' : ' wrong') : ''}`} onClick={() => setPick(i)}>
+            <button key={x} className={`option${pick === i ? (i === c.correct ? ' correct' : ' wrong') : ''}`} onClick={() => {
+                playSound(i === c.correct ? 'ratt' : 'fel');
+                setPick(i);
+              }}>
               <span className="mark" />
               {x}
             </button>
@@ -161,6 +165,7 @@ function CaseView({ c }: { c: DebugCase }) {
                   const r = await gradeCode(code, [{ name: 'Rätt output', stdin: c.stdin, expected: c.expected, mode: 'exact' }]);
                   setG(r);
                   setBusy(false);
+                  playGrade(r.status);
                   if (r.status === 'service') return;
                   setTries(tries + 1);
                   change(c.id, (d) => {
