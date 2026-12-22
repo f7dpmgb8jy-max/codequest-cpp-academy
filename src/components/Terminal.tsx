@@ -10,13 +10,15 @@ interface Props {
   onResult: (r: RunResult, answers: string[]) => void;
   /** Tillägget som gör programmet interaktivt krockar med koden. Kör på vanligt sätt i stället. */
   onUnsupported: () => void;
-  onClose: () => void;
+  /** Första gången programmet har kompilerats och startat. */
+  onStart?: () => void;
+  onClose?: () => void;
 }
 
 type Status = 'startar' | 'kör' | 'väntar' | 'klar' | 'nätfel';
 
 /** Kör programmet som i ett riktigt fönster: det stannar vid varje fråga och väntar på svar. */
-export function Terminal({ code, files = [], onResult, onUnsupported, onClose }: Props) {
+export function Terminal({ code, files = [], onResult, onUnsupported, onStart, onClose }: Props) {
   const [answers, setAnswers] = useState<string[]>([]);
   const [parts, setParts] = useState<SessionPart[]>([]);
   const [status, setStatus] = useState<Status>('startar');
@@ -28,6 +30,7 @@ export function Terminal({ code, files = [], onResult, onUnsupported, onClose }:
   const box = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const started = useRef(false);
+  const running = useRef(false);
 
   async function play(list: string[], ended = false) {
     stop.current?.abort();
@@ -47,6 +50,10 @@ export function Terminal({ code, files = [], onResult, onUnsupported, onClose }:
     if (r.phase !== 'run') {
       if (r.phase === 'compile' && (!clean.diagnostics.some((d) => d.severity === 'error') || /multiple definition|conflicting declaration/.test(r.compilerOutput))) return onUnsupported();
       return onResult(clean, list);
+    }
+    if (!running.current) {
+      running.current = true;
+      onStart?.();
     }
     const s = parseSession(r.stdout, list);
     setParts(s.parts);
@@ -105,9 +112,11 @@ export function Terminal({ code, files = [], onResult, onUnsupported, onClose }:
       <header>
         <span className={`dot ${status === 'väntar' ? 'wait' : busy ? 'busy' : status === 'klar' ? '' : 'bad'}`} aria-hidden />
         <span role="status">{{ startar: 'Kompilerar…', kör: 'Kör…', väntar: 'Väntar på ditt svar', klar: 'Klart', nätfel: 'Ingen kontakt' }[status]}</span>
-        <button className="link" onClick={onClose}>
-          Stäng
-        </button>
+        {onClose && (
+          <button className="link" onClick={onClose}>
+            Stäng
+          </button>
+        )}
       </header>
       <div className="screen" ref={screen} tabIndex={0} aria-live="polite">
         {parts.map((p, i) => (p.kind === 'in' ? <span key={i} className="typed">{p.text + '\n'}</span> : <span key={i}>{p.text}</span>))}

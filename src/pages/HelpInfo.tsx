@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import { href } from '../lib/router';
 
 const ENGINES: { what: string; how: string; net: boolean }[] = [
+  { what: 'Svara på programmets frågor', how: 'Samma kompilator. En liten extra fil får programmet att vänta på nästa svar. Klocka och slump står still under en omgång', net: true },
   { what: 'Köra och testa kod', how: 'Riktig kompilator (GCC) hos Compiler Explorer eller Wandbox', net: true },
   { what: 'Förklara kompileringsfel, rättningsförslag', how: 'Kompilatorns meddelande plus regler över syntaxträdet', net: false },
   { what: 'Förklara kod, granska, annat sätt, symboler', how: 'Regler över syntaxträdet', net: false },
-  { what: 'Skapa kod', how: '12 mallar, testade med kompilatorn', net: false },
+  { what: 'Bygg med Claude', how: 'Riktig AI, i din egen Claude-app. Appen gör texten, du skickar den och klistrar in svaret', net: true },
+  { what: 'Bygg direkt här', how: 'Regler: textspel, quiz, menyer, miniräknare och 12 mallar', net: false },
   { what: 'Bedöma svar med egna ord', how: 'Nyckelidéer och vanliga missförstånd, ingen språkförståelse', net: false },
   { what: 'Unreal-kod', how: 'Lista över makron och vanliga misstag. Kompileras aldrig här', net: false },
   { what: 'Text till Claude Code', how: 'Byggs av ditt projekt. Du kopierar den själv', net: false },
@@ -38,7 +40,7 @@ export function HelpInfoPage() {
   return (
     <div>
       <h1>Hjälpen och AI</h1>
-      <p>Appen innehåller ingen AI-modell. Hjälpen byggs av en riktig kompilator, din kod och fasta regler. Därför kan den säga nej ibland, men den hittar inte på.</p>
+      <p>Appen innehåller ingen AI-modell, men kan öppna din egen Claude. Hjälpen i appen byggs av en riktig kompilator, din kod och fasta regler. Därför kan den säga nej ibland, men den hittar inte på.</p>
       <div className="card">
         <h2>Vad gör vad?</h2>
         <div className="table-wrap md">
@@ -105,7 +107,7 @@ export function HelpInfoPage() {
       <div className="card">
         <h2>När du vill ha riktig AI</h2>
         <p>
-          Öppna ett projekt i <a href={href('/kod')}>Studio</a> och välj Claude Code. Du får en färdig text med kod, fel och testresultat att klistra in där du redan har Claude.
+          Gå till <a href={href('/skapa')}>Bygg något</a> och tryck på Bygg med Claude. För ett projekt du redan har: öppna det i <a href={href('/kod')}>Studio</a> och välj Claude Code. Du får en färdig text med kod, fel och testresultat att klistra in där du redan har Claude.
         </p>
       </div>
     </div>

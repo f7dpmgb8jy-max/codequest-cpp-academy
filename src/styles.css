@@ -603,3 +603,15 @@ a.chip span { color: var(--ink-3); }
 .terminal form input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 16px; }
 .terminal footer { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px 12px; }
 @media (prefers-reduced-motion: reduce) { .terminal .cursor::after { animation: none; } }
+
+/* ---------- Byggaren ---------- */
+.builder textarea { font-family: var(--font); font-size: 1rem; }
+.level-pick { border: 0; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+.level-pick legend { font-size: 0.85rem; color: var(--ink-2); margin-bottom: 6px; padding: 0; }
+.level-pick label { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
+.level-pick label.on { border-color: var(--accent); background: var(--accent-soft); }
+.level-pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); grid-row: span 2; }
+.level-pick span { grid-column: 2; font-size: 0.85rem; color: var(--ink-2); }
+.level-pick label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+details.more { margin-top: 20px; border-top: 1px dashed var(--line); padding-top: 8px; }
+@media (min-width: 700px) { .level-pick { grid-template-columns: repeat(3, 1fr); } }

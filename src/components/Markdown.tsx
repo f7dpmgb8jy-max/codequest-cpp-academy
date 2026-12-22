@@ -18,6 +18,12 @@ function inline(text: string, keyBase = ''): ReactNode[] {
     else if (t.startsWith('[')) {
       const mm = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t)!;
       const ext = /^https?:/.test(mm[2]);
+      // Texten kan vara inklistrad utifrån. Bara webblänkar och länkar inom appen blir klickbara.
+      if (!ext && !mm[2].startsWith('#')) {
+        out.push(mm[1]);
+        last = m.index + t.length;
+        continue;
+      }
       out.push(
         <a key={k} href={mm[2]} {...(ext ? { target: '_blank', rel: 'noopener' } : {})}>
           {mm[1]}

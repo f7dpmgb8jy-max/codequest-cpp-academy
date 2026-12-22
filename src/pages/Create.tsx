@@ -1,8 +1,9 @@
-// Skapa kod från en beskrivning. Koden kommer från granskade mallar, inte från en AI, och får sin
-// status av den riktiga kompilatorn.
+// Bygg från en beskrivning. Överst byggaren (Claude eller appens regler), under den de färdiga
+// mallarna. All kod får sin status av den riktiga kompilatorn.
 import { useMemo, useRef, useState } from 'react';
 import { runCode, type RunResult } from '../compiler';
 import { compareOutput, GRADE_TEXT, gradeCode, type GradeResult } from '../compiler/grading';
+import { Builder } from '../components/Builder';
 import { CodeBlock, HighlightedCode } from '../components/CodeBlock';
 import { CodeWorkbench } from '../components/CodeWorkbench';
 import { DiffView } from '../components/DiffView';
@@ -43,6 +44,19 @@ async function verify(code: string, tests: ProjectTest[], signal: AbortSignal): 
 }
 
 export function CreatePage() {
+  return (
+    <div>
+      <h1>Bygg något</h1>
+      <Builder />
+      <details className="more">
+        <summary>Färdiga mallar: jämför nivåer och gör övningar</summary>
+        <TemplatePage />
+      </details>
+    </div>
+  );
+}
+
+function TemplatePage() {
   const s = useAppState();
   const [text, setText] = useState('');
   const [asked, setAsked] = useState<string | null>(null);
@@ -58,9 +72,8 @@ export function CreatePage() {
   const prof = useMemo(() => skillProfile(s), [s]);
   return (
     <div>
-      <h1>Skapa kod</h1>
       <p className="muted small">
-        Beskriv ett litet program. Appen väljer en av {TEMPLATES.length} färdiga mallar och fyller i dina tal. Det är ingen AI, så den kan bara det som mallarna täcker.
+        {TEMPLATES.length} granskade program med testfall. Appen väljer ett efter orden du skriver och fyller i dina tal.
       </p>
       <form
         className="card"

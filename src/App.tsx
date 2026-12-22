@@ -65,7 +65,7 @@ const NAV: { path: string; label: string; short?: string; ico: string; tab: bool
   { path: '/traning', label: 'Träning', ico: '◆', tab: true },
   { path: '/mer', label: 'Mer', ico: '…', tab: true },
   { path: '/felsok', label: 'Felsökning', ico: '⚠', tab: false },
-  { path: '/skapa', label: 'Skapa kod', ico: '+', tab: false },
+  { path: '/skapa', label: 'Bygg något', ico: '+', tab: false },
   { path: '/forklara', label: 'Förklara med egna ord', ico: '”', tab: false },
   { path: '/misstag', label: 'Mina misstag', ico: '↺', tab: false },
   { path: '/matte', label: 'Spelmatematik', ico: '∑', tab: false },

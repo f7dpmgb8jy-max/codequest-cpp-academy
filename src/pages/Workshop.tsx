@@ -76,7 +76,7 @@ export function WorkshopPage({ id }: { id?: string }) {
           Nytt program
         </button>
         <a className="btn" href={href('/skapa')}>
-          Skapa från beskrivning
+          Bygg från en beskrivning
         </a>
         <button className="btn" onClick={() => navigate(`/kod/${addProject({ name: 'Unreal-kod', code: UNREAL_TEMPLATE, kind: 'unreal', mainName: 'Enemy.cpp' })}`)}>
           Unreal-kod

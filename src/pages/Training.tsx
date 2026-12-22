@@ -88,7 +88,7 @@ function TrainingSetup({ initial }: { initial: Topic[] }) {
         {[
           ['/felsok', 'Felsökning', 'Laga trasiga program med riktiga felmeddelanden'],
           ['/forklara', 'Förklara med egna ord', 'Skriv svaret själv och få det bedömt'],
-          ['/skapa', 'Skapa kod', 'Få ett program från en beskrivning och gör övningar av det'],
+          ['/skapa', 'Bygg något', 'Beskriv ett program, välj nivå och kör det direkt'],
         ].map(([to, title, text]) => (
           <li key={to}>
             <a className="list-link" href={href(to)}>
