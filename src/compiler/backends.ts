@@ -14,7 +14,7 @@ export function parseDiagnostics(text: string): Diagnostic[] {
   let inLibrary: string | null = null;
   for (const raw of text.split('\n')) {
     // Compiler Explorer lägger projektets övriga filer i /app/.
-    const line = stripAnsi(raw).trim().replace(/^\/app\//, '');
+    const line = stripAnsi(raw).trim().replace(/^\/app\//, '').replace(/[‘’]/g, "'");
     caller ??= /^([^\s:/]+):(\d+):(\d+):\s+required from here/.exec(line);
     const m = DIAG_RE.exec(line);
     if (m) {

@@ -69,6 +69,9 @@ describe('flera filer', () => {
     expect(d).toMatchObject({ file: 'player.cpp', line: 1, column: 25 });
     expect(parseDiagnostics("prog.cc:2:1: error: x")[0].file).toBeUndefined();
   });
+  test('typografiska citattecken från g++ i UTF-8-miljö blir raka, så att förklaringarna känner igen dem', () => {
+    expect(parseDiagnostics('<source>:5:1: error: ‘guld’ was not declared in this scope')[0].message).toBe("'guld' was not declared in this scope");
+  });
   test('egna .h-filer hos Compiler Explorer har sökvägen /app/', () => {
     const [d] = parseDiagnostics("In file included from <source>:2:\n/app/a.h:4:5: error: expected ',' or ';' before 'return'");
     expect(d).toMatchObject({ file: 'a.h', line: 4, column: 5 });

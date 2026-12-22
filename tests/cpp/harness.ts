@@ -41,7 +41,7 @@ const headers = (async () => {
 
 function exec(cmd: string, args: string[], opts: { input?: string; timeout?: number; cwd?: string }) {
   return new Promise<{ stdout: string; stderr: string; code: number | null; killed: boolean }>((resolve) => {
-    const child = execFile(cmd, args, { timeout: opts.timeout ?? 20000, cwd: opts.cwd, maxBuffer: 1 << 20 }, (err, stdout, stderr) => {
+    const child = execFile(cmd, args, { timeout: opts.timeout ?? 20000, cwd: opts.cwd, maxBuffer: 1 << 20, env: { ...process.env, LC_ALL: 'C' } }, (err, stdout, stderr) => {
       resolve({ stdout, stderr, code: err ? ((err as NodeJS.ErrnoException & { code?: number }).code as unknown as number) ?? 1 : 0, killed: Boolean(err && (err as { killed?: boolean }).killed) });
     });
     child.stdin?.on('error', () => {});
